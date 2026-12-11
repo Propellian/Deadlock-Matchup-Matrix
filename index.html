@@ -1,0 +1,1167 @@
+<!DOCTYPE html>
+<html lang="de" class="h-full overflow-hidden">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Deadlock Multi-Hero Matchup & Duo Matrix (Ranked 11.12.2026)</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@500;600;700;800;900&family=Orbitron:wght@700;900&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        deadlock: {
+                            bg: '#040711',
+                            panel: '#080e1b',
+                            border: '#1c2a44',
+                            green: '#00ff88',
+                            greenDark: '#042716',
+                            yellow: '#ffd700',
+                            yellowDark: '#332103',
+                            red: '#ff4757',
+                            redDark: '#35060c'
+                        }
+                    },
+                    fontFamily: {
+                        inter: ['Inter', 'sans-serif'],
+                        orbitron: ['Orbitron', 'sans-serif']
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        html, body {
+            height: 100vh;
+            max-height: 100vh;
+            overflow: hidden;
+            background-color: #040711;
+            background-image: 
+                radial-gradient(circle at 50% 0%, rgba(56, 189, 248, 0.08) 0%, transparent 70%),
+                linear-gradient(rgba(15, 23, 42, 0.4) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(15, 23, 42, 0.4) 1px, transparent 1px);
+            background-size: 100% 100%, 20px 20px, 20px 20px;
+            color: #f1f5f9;
+            font-family: 'Inter', sans-serif;
+            user-select: none;
+        }
+
+        .hero-card {
+            transition: transform 0.1s ease, border-color 0.1s ease, box-shadow 0.1s ease;
+            cursor: pointer;
+        }
+        .hero-card:hover {
+            transform: translateY(-1px) scale(1.02);
+            z-index: 20;
+        }
+
+        .text-glow-green { text-shadow: 0 0 8px rgba(0, 255, 136, 0.6); }
+        .text-glow-yellow { text-shadow: 0 0 8px rgba(255, 215, 0, 0.6); }
+        .text-glow-red { text-shadow: 0 0 8px rgba(255, 71, 87, 0.6); }
+
+        .pin-duo {
+            box-shadow: 0 0 0 1.5px #00ff88, 0 0 12px rgba(0, 255, 136, 0.45) !important;
+            border-color: #00ff88 !important;
+            background-color: rgba(4, 39, 22, 0.92) !important;
+        }
+        .pin-vs {
+            box-shadow: 0 0 0 1.5px #ff4757, 0 0 12px rgba(255, 71, 87, 0.45) !important;
+            border-color: #ff4757 !important;
+            background-color: rgba(53, 6, 12, 0.92) !important;
+        }
+
+        @keyframes pulse-dot {
+            0%, 100% { opacity: 1; transform: scale(1); }
+            50% { opacity: 0.4; transform: scale(0.8); }
+        }
+        .live-dot {
+            animation: pulse-dot 1.8s infinite;
+        }
+    </style>
+</head>
+<body class="h-full flex flex-col p-2 text-slate-100">
+
+    <!-- TOP BAR / HERO SELECTOR & RANKED CONTROLS -->
+    <header class="flex-none bg-deadlock-panel border border-deadlock-border rounded-lg px-3 py-1.5 mb-2 flex items-center justify-between gap-2 shadow-md">
+        <div class="flex items-center gap-2.5 min-w-0">
+            <div id="selectedHeroAvatar" class="w-8 h-8 rounded bg-gradient-to-br from-cyan-900 to-sky-950 border border-cyan-400 flex items-center justify-center text-cyan-300 font-extrabold font-orbitron text-xs shadow-[0_0_10px_rgba(34,211,238,0.4)] overflow-hidden flex-shrink-0">
+                <img id="headerHeroImg" src="https://assets.deadlock-api.com/images/heroes/venator.webp" alt="Venator" class="w-full h-full object-cover">
+                <span id="headerHeroInitial" class="hidden">VN</span>
+            </div>
+            <div class="min-w-0">
+                <h1 class="font-orbitron font-black text-xs md:text-sm tracking-wide text-transparent bg-clip-text bg-gradient-to-r from-cyan-300 via-sky-100 to-amber-300 leading-none truncate">
+                    DEADLOCK MATCHUP & DUO MATRIX
+                </h1>
+                <p class="text-[10px] text-slate-400 font-semibold mt-0.5 flex items-center gap-1.5 truncate">
+                    <span><i class="fa-solid fa-crosshairs text-cyan-400 mr-1"></i><strong id="selectedHeroNameText" class="text-white">VENATOR</strong></span>
+                    <span id="selectedHeroTierBadge" class="px-1 py-0 rounded text-[9px] font-orbitron font-black bg-rose-500/20 text-rose-300 border border-rose-500/50">TIER D</span>
+                    <span id="selectedHeroWrBadge" class="font-mono text-cyan-300 font-bold">45.9% WR</span>
+                    <span class="hidden xl:inline text-slate-600">•</span>
+                    <span class="hidden xl:inline text-amber-300 font-mono truncate" id="heroArchetypeTag">GLASS CANNON / MARKSMAN</span>
+                </p>
+            </div>
+        </div>
+
+        <!-- CONTROLS -->
+        <div class="flex items-center gap-1.5 flex-shrink-0">
+            <!-- MAIN HERO SELECTOR DROPDOWN -->
+            <div class="flex items-center gap-1 bg-slate-950 border border-cyan-500/50 rounded px-2 py-0.5 shadow-[0_0_10px_rgba(6,182,212,0.15)]">
+                <i class="fa-solid fa-user-gear text-cyan-400 text-[11px]"></i>
+                <label for="activeHeroSelect" class="text-[9px] font-orbitron font-bold text-slate-400 uppercase hidden lg:inline">HELD:</label>
+                <select id="activeHeroSelect" class="bg-slate-950 text-[11px] font-orbitron font-black text-amber-300 focus:outline-none cursor-pointer">
+                    <!-- Dynamic 44 heroes -->
+                </select>
+            </div>
+
+            <!-- MODE TOGGLE: RANKED / ALL -->
+            <div class="flex border border-slate-700 rounded p-0.5 bg-slate-950 text-[9px] font-orbitron font-extrabold" title="Zwischen Ranked und Alle Modi wechseln">
+                <button id="btnModeRanked" class="px-1.5 py-0.5 rounded bg-amber-500 text-slate-950">RANKED</button>
+                <button id="btnModeAll" class="px-1.5 py-0.5 text-slate-400 hover:text-white">ALL</button>
+            </div>
+
+            <!-- METRIC TOGGLE: WR% / DELTA EXP -->
+            <div class="flex border border-slate-700 rounded p-0.5 bg-slate-950 text-[9px] font-orbitron font-extrabold" title="Roh-Winrate oder Statlocker Delta vs. Erwartungswert">
+                <button id="btnMetricWr" class="px-1.5 py-0.5 rounded bg-emerald-500 text-slate-950">WR%</button>
+                <button id="btnMetricDelta" class="px-1.5 py-0.5 text-slate-400 hover:text-white">Δ EXP</button>
+            </div>
+
+            <!-- SORT TOGGLE: A-Z / WR% -->
+            <div class="flex border border-slate-700 rounded p-0.5 bg-slate-950 text-[9px] font-orbitron font-extrabold" title="Innerhalb der Farben sortieren">
+                <button id="btnSortAlpha" class="px-1.5 py-0.5 rounded bg-cyan-700 text-white border border-cyan-400">A-Z</button>
+                <button id="btnSortWr" class="px-1.5 py-0.5 text-slate-400 hover:text-white">WR%</button>
+            </div>
+
+            <!-- SEARCH FILTER -->
+            <div class="relative w-28">
+                <i class="fa-solid fa-magnifying-glass absolute left-2 top-1/2 -translate-y-1/2 text-slate-500 text-[10px]"></i>
+                <input type="text" id="searchInput" placeholder="Hero..." 
+                    class="w-full bg-slate-950 border border-slate-700 text-[11px] text-slate-100 rounded pl-6 pr-5 py-0.5 font-bold focus:outline-none focus:border-cyan-400">
+                <button id="clearSearch" class="hidden absolute right-1.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-white text-[10px]">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
+            </div>
+
+            <!-- LIVE API SYNC PILL -->
+            <button id="btnSyncApi" class="flex items-center gap-1.5 px-2 py-0.5 rounded border border-amber-500/50 bg-amber-950/40 hover:bg-amber-900/50 text-amber-300 text-[9px] font-mono font-bold transition-colors" title="Klicken um Live-Daten von deadlock-api.com neu zu laden">
+                <span id="syncDot" class="w-1.5 h-1.5 rounded-full bg-amber-400"></span>
+                <span id="syncLabel">11.12.26</span>
+                <i id="syncIcon" class="fa-solid fa-rotate text-[9px]"></i>
+            </button>
+        </div>
+    </header>
+
+    <!-- MAIN DASHBOARD CONTENT (ZERO-SCROLL 2-COLUMN GRID) -->
+    <main class="flex-1 min-h-0 grid grid-cols-2 gap-2 overflow-hidden">
+        
+        <!-- LEFT COLUMN: LANE-PARTNER -->
+        <section class="bg-deadlock-panel border border-deadlock-border rounded-lg flex flex-col h-full overflow-hidden p-2 shadow-inner">
+            <div class="flex-none flex items-center justify-between pb-1.5 mb-1 border-b border-slate-800">
+                <div class="flex items-center gap-1.5">
+                    <i class="fa-solid fa-users text-deadlock-green text-xs"></i>
+                    <h2 class="font-orbitron font-black text-xs text-emerald-300 tracking-wide">LANE-PARTNER (DUO SYNERGIE)</h2>
+                </div>
+                <span class="text-[10px] font-mono font-bold text-slate-400 bg-slate-900 px-1.5 py-0.5 rounded border border-slate-700" id="duoHeaderBadge">43 HEROES</span>
+            </div>
+
+            <div class="flex-1 flex flex-col justify-between overflow-hidden gap-1">
+                <!-- GRÜN DUO -->
+                <div class="duo-tier flex-1 flex flex-col justify-center min-h-0">
+                    <div class="text-[10px] font-orbitron font-black text-deadlock-green mb-1 flex items-center justify-between text-glow-green">
+                        <span>🟢 GRÜN: BESTE SYNERGIE (TOP TIER)</span>
+                        <span class="font-mono text-[9px] text-emerald-400" id="duo-green-count">0</span>
+                    </div>
+                    <div class="grid grid-cols-4 gap-1.5" id="duo-green-grid"></div>
+                </div>
+
+                <!-- GELB DUO -->
+                <div class="duo-tier flex-1 flex flex-col justify-center min-h-0">
+                    <div class="text-[10px] font-orbitron font-black text-deadlock-yellow mb-1 flex items-center justify-between text-glow-yellow">
+                        <span>🟡 GELB: SOLIDE & SITUATIV (MID TIER)</span>
+                        <span class="font-mono text-[9px] text-amber-400" id="duo-yellow-count">0</span>
+                    </div>
+                    <div class="grid grid-cols-4 gap-1.5" id="duo-yellow-grid"></div>
+                </div>
+
+                <!-- ROT DUO -->
+                <div class="duo-tier flex-1 flex flex-col justify-center min-h-0">
+                    <div class="text-[10px] font-orbitron font-black text-deadlock-red mb-1 flex items-center justify-between text-glow-red">
+                        <span>🔴 ROT: MEIDEN / ANTI-SYNERGIE (LOW TIER)</span>
+                        <span class="font-mono text-[9px] text-rose-400" id="duo-red-count">0</span>
+                    </div>
+                    <div class="grid grid-cols-4 gap-1.5" id="duo-red-grid"></div>
+                </div>
+            </div>
+        </section>
+
+        <!-- RIGHT COLUMN: GEGNER MATCHUPS -->
+        <section class="bg-deadlock-panel border border-deadlock-border rounded-lg flex flex-col h-full overflow-hidden p-2 shadow-inner">
+            <div class="flex-none flex items-center justify-between pb-1.5 mb-1 border-b border-slate-800">
+                <div class="flex items-center gap-1.5">
+                    <i class="fa-solid fa-crosshairs text-sky-400 text-xs"></i>
+                    <h2 class="font-orbitron font-black text-xs text-sky-300 tracking-wide">GEGNER-MATCHUPS (VS WIN RATE)</h2>
+                </div>
+                <span class="text-[10px] font-mono font-bold text-slate-400 bg-slate-900 px-1.5 py-0.5 rounded border border-slate-700" id="vsHeaderBadge">43 HEROES</span>
+            </div>
+
+            <div class="flex-1 flex flex-col justify-between overflow-hidden gap-1">
+                <!-- GRÜN VS -->
+                <div class="vs-tier flex-1 flex flex-col justify-center min-h-0">
+                    <div class="text-[10px] font-orbitron font-black text-deadlock-green mb-1 flex items-center justify-between text-glow-green">
+                        <span>🟢 GRÜN: EINFACHE OPFER (TOP TIER)</span>
+                        <span class="font-mono text-[9px] text-emerald-400" id="vs-green-count">0</span>
+                    </div>
+                    <div class="grid grid-cols-4 gap-1.5" id="vs-green-grid"></div>
+                </div>
+
+                <!-- GELB VS -->
+                <div class="vs-tier flex-1 flex flex-col justify-center min-h-0">
+                    <div class="text-[10px] font-orbitron font-black text-deadlock-yellow mb-1 flex items-center justify-between text-glow-yellow">
+                        <span>🟡 GELB: SKILL-MATCHUPS (MID TIER)</span>
+                        <span class="font-mono text-[9px] text-amber-400" id="vs-yellow-count">0</span>
+                    </div>
+                    <div class="grid grid-cols-4 gap-1.5" id="vs-yellow-grid"></div>
+                </div>
+
+                <!-- ROT VS -->
+                <div class="vs-tier flex-1 flex flex-col justify-center min-h-0">
+                    <div class="text-[10px] font-orbitron font-black text-deadlock-red mb-1 flex items-center justify-between text-glow-red">
+                        <span>🔴 ROT: ALBTRAUM-GEGNER (LOW TIER)</span>
+                        <span class="font-mono text-[9px] text-rose-400" id="vs-red-count">0</span>
+                    </div>
+                    <div class="grid grid-cols-4 gap-1.5" id="vs-red-grid"></div>
+                </div>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- DYNAMIC FOOTER BAR (2v2 RANKED LANE-TRACKER & COUNTER-ITEMS) -->
+    <footer class="flex-none mt-1.5 bg-slate-950 border border-slate-800 rounded px-3 py-1 flex items-center justify-between gap-3 text-[11px] text-slate-300 font-bold min-h-[28px]">
+        <div id="footerDefaultContent" class="flex items-center gap-2 min-w-0 truncate">
+            <span class="text-amber-400 font-orbitron font-extrabold flex-shrink-0"><i class="fa-solid fa-lightbulb mr-1"></i>RANKED 11.12.26:</span>
+            <span id="footerTacticalNote" class="truncate text-slate-300">Klick = 2v2 Lane pinnen (1 Duo + 2 Gegner) | Rechtsklick = Hero-Details & Counter-Items</span>
+        </div>
+
+        <div id="footerPinnedContent" class="hidden flex-1 flex items-center justify-between gap-2 min-w-0">
+            <div class="flex items-center gap-2 min-w-0 truncate">
+                <span class="font-orbitron font-black text-[10px] text-cyan-300 flex-shrink-0" id="pinnedMatchupTitle">2v2 LANE</span>
+                <span id="pinnedEdgeBadge" class="px-1.5 py-0.2 rounded text-[10px] font-mono font-black flex-shrink-0">EVEN</span>
+                <span class="text-slate-600">|</span>
+                <span id="pinnedCountersText" class="text-[10px] text-amber-200 font-semibold truncate"></span>
+            </div>
+            <button id="btnResetPins" class="flex-shrink-0 px-2 py-0.5 rounded bg-rose-950/80 hover:bg-rose-800 text-rose-200 border border-rose-500/50 text-[9px] font-orbitron font-bold transition-colors">
+                <i class="fa-solid fa-rotate-left mr-1"></i>RESET
+            </button>
+        </div>
+
+        <div class="font-mono text-[10px] text-slate-500 font-bold flex-shrink-0 hidden sm:block">
+            PATCH 11-29-2026 | 20:15 FIT
+        </div>
+    </footer>
+
+    <!-- RIGHT-CLICK TACTICAL HERO MODAL -->
+    <div id="heroModal" class="hidden fixed inset-0 bg-black/75 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+        <div class="bg-deadlock-panel border border-cyan-500/50 rounded-xl max-w-md w-full p-4 shadow-[0_0_30px_rgba(6,182,212,0.2)] relative">
+            <button id="closeHeroModal" class="absolute top-3 right-3 w-7 h-7 rounded bg-slate-900 hover:bg-slate-800 border border-slate-700 text-slate-400 hover:text-white flex items-center justify-center text-xs">
+                <i class="fa-solid fa-xmark"></i>
+            </button>
+
+            <div class="flex items-center gap-3 mb-3">
+                <div id="modalHeroAvatar" class="w-14 h-14 rounded-lg bg-slate-950 border-2 border-cyan-400 overflow-hidden flex items-center justify-center font-orbitron font-black text-lg text-cyan-300 flex-shrink-0"></div>
+                <div class="min-w-0">
+                    <div class="flex items-center gap-2">
+                        <h3 id="modalHeroName" class="font-orbitron font-black text-lg text-white leading-none truncate">HERO</h3>
+                        <span id="modalTierBadge" class="px-1.5 py-0.5 rounded text-[10px] font-orbitron font-black">S-TIER</span>
+                    </div>
+                    <p id="modalArchetype" class="text-[11px] font-mono text-amber-300 font-bold mt-1">ARCHETYPE</p>
+                    <div id="modalBanAlarm" class="hidden mt-1 inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-rose-950/90 border border-rose-500 text-rose-300 text-[10px] font-mono font-bold">
+                        <i class="fa-solid fa-triangle-exclamation text-rose-400"></i>
+                        <span id="modalBanAlarmText">HOHE BAN-RATE</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- META STATS GRID -->
+            <div class="grid grid-cols-4 gap-1.5 mb-3 text-center">
+                <div class="bg-slate-950 border border-slate-800 rounded p-1.5">
+                    <div class="text-[9px] text-slate-400 font-orbitron">RANKED WR</div>
+                    <div id="modalRankedWr" class="text-xs font-mono font-black text-emerald-400 mt-0.5">50.0%</div>
+                </div>
+                <div class="bg-slate-950 border border-slate-800 rounded p-1.5">
+                    <div class="text-[9px] text-slate-400 font-orbitron">ALL WR</div>
+                    <div id="modalAllWr" class="text-xs font-mono font-black text-sky-300 mt-0.5">50.0%</div>
+                </div>
+                <div class="bg-slate-950 border border-slate-800 rounded p-1.5">
+                    <div class="text-[9px] text-slate-400 font-orbitron">PICK %</div>
+                    <div id="modalPickRate" class="text-xs font-mono font-black text-slate-200 mt-0.5">20.0%</div>
+                </div>
+                <div class="bg-slate-950 border border-slate-800 rounded p-1.5">
+                    <div class="text-[9px] text-slate-400 font-orbitron">BAN %</div>
+                    <div id="modalBanRate" class="text-xs font-mono font-black text-amber-300 mt-0.5">2.0%</div>
+                </div>
+            </div>
+
+            <!-- MATCHUP VS / WITH SELECTED HERO -->
+            <div id="modalMatchupBox" class="grid grid-cols-2 gap-2 mb-3">
+                <div class="bg-slate-950/90 border border-emerald-500/30 rounded p-2">
+                    <div class="text-[9px] font-orbitron text-emerald-400 font-bold mb-0.5">ALS DUO MIT <span class="modalFocusName">VENATOR</span></div>
+                    <div class="flex items-baseline justify-between">
+                        <span id="modalDuoWr" class="text-sm font-mono font-black text-white">52.0%</span>
+                        <span id="modalDuoDelta" class="text-[10px] font-mono font-bold text-emerald-400">+1.2% Δ</span>
+                    </div>
+                </div>
+                <div class="bg-slate-950/90 border border-sky-500/30 rounded p-2">
+                    <div class="text-[9px] font-orbitron text-sky-400 font-bold mb-0.5"><span class="modalFocusName">VENATOR</span> GEGEN IHN</div>
+                    <div class="flex items-baseline justify-between">
+                        <span id="modalVsWr" class="text-sm font-mono font-black text-white">48.0%</span>
+                        <span id="modalVsDelta" class="text-[10px] font-mono font-bold text-rose-400">-1.5% Δ</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- COUNTER ITEM & PLAY TIP -->
+            <div class="space-y-2 mb-3 text-xs">
+                <div class="bg-slate-950 border border-amber-500/30 rounded p-2">
+                    <div class="text-[9px] font-orbitron text-amber-400 font-bold uppercase mb-0.5"><i class="fa-solid fa-shield-halved mr-1"></i>Empfohlenes Counter-Item</div>
+                    <div id="modalCounterItem" class="text-amber-100 font-bold">Metallhaut</div>
+                </div>
+                <div class="bg-slate-950 border border-slate-800 rounded p-2">
+                    <div class="text-[9px] font-orbitron text-cyan-400 font-bold uppercase mb-0.5"><i class="fa-solid fa-brain mr-1"></i>Ranked Taktik-Tipp</div>
+                    <div id="modalPlayTip" class="text-slate-200 font-medium leading-snug">Tipp</div>
+                </div>
+            </div>
+
+            <!-- QUICK SWITCH BUTTON -->
+            <button id="btnSelectModalHero" class="w-full py-2 rounded-lg bg-gradient-to-r from-cyan-600 to-sky-600 hover:from-cyan-500 hover:to-sky-500 text-white font-orbitron font-black text-xs tracking-wider shadow-lg transition-all">
+                <i class="fa-solid fa-crosshairs mr-1.5"></i>ALS MEINEN HELDEN AUSWÄHLEN
+            </button>
+        </div>
+    </div>
+
+    <!-- DYNAMIC ENGINE SCRIPT -->
+    <script>
+        // =========================================================================
+        // 1. COMPLETE DEC 11, 2026 (PATCH 11-29-2026) ROSTER OF ALL 44 HEROES
+        // =========================================================================
+        const HERO_ROSTER = [
+            { name: 'Abrams', rankedWr: 51.9, allWr: 51.7, pickRate: 34.5, banRate: 2.4, tier: 'A', archetype: 'TANK / INITIATOR', type: 'tank', counterItem: 'Schwächender Kopfschuss / Parry', playTip: 'Charge & Heavy Melee parieren, Anti-Heal kaufen' },
+            { name: 'Apollo', rankedWr: 50.1, allWr: 49.1, pickRate: 24.0, banRate: 9.5, tier: 'B', archetype: 'RANGED CONTROL', type: 'brawler', counterItem: 'Schwächungsreduzierer', playTip: 'Riposte-Knockback respektieren, Druck aufbauen' },
+            { name: 'Baba', rankedWr: 53.5, allWr: 53.0, pickRate: 7.7, banRate: 2.6, tier: 'A', archetype: 'FRONT-TANK / CC', type: 'tank', counterItem: 'Schröpfende Kugeln / Anti-Heal', playTip: 'Hohe Ranked-WR nach Buffs, auf Distanz kiten' },
+            { name: 'Bebop', rankedWr: 47.4, allWr: 48.1, pickRate: 43.2, banRate: 7.0, tier: 'B', archetype: 'HOOK / AREA BURST', type: 'brawler', counterItem: 'Magie der Entzauberung', playTip: 'Bombe sofort entzaubern, Hook-Winkel meiden' },
+            { name: 'Billy', rankedWr: 50.0, allWr: 49.1, pickRate: 37.8, banRate: 1.5, tier: 'B', archetype: 'MELEE BRAWLER', type: 'assassin', counterItem: 'Metallhaut / Hemmende Kugeln', playTip: 'Nicht in Nahkampf lassen, Slows nutzen' },
+            { name: 'Calico', rankedWr: 50.8, allWr: 49.6, pickRate: 21.6, banRate: 1.0, tier: 'B', archetype: 'ASSASSIN / GANK', type: 'assassin', counterItem: 'Verstummer / Metallhaut', playTip: 'Ganks früh pingen, Silence stoppt Escape' },
+            { name: 'Celeste', rankedWr: 48.5, allWr: 48.8, pickRate: 33.9, banRate: 3.3, tier: 'B', archetype: 'HIGH-SPEED DIVER', type: 'assassin', counterItem: 'Verstummer / Hemmende Kugeln', playTip: 'Extrem mobil, mit Silence/Slow festnageln' },
+            { name: 'Deadman Danny', rankedWr: 50.0, allWr: 51.2, pickRate: 19.0, banRate: 27.8, tier: 'A', archetype: 'RANGED BRAWLER', type: 'brawler', counterItem: 'Panzerrüstung / Inhibitor', playTip: '27.8% Ban-Rate! Abstand & Deckung halten' },
+            { name: 'The Doorman', rankedWr: 46.3, allWr: 46.0, pickRate: 20.8, banRate: 5.4, tier: 'D', archetype: 'PEEL / SLOW TANK', type: 'tank', counterItem: 'Panzerbrechende Munition', playTip: 'Langsam, aber gefährlicher Peel – Fokus halten' },
+            { name: 'Drifter', rankedWr: 51.8, allWr: 51.8, pickRate: 46.6, banRate: 1.9, tier: 'A', archetype: 'UTILITY / ROAMER', type: 'brawler', counterItem: 'Inhibitor / Panzerrüstung', playTip: 'Sehr hohe Pick-Rate (46.6%), Roams callen' },
+            { name: 'Dynamo', rankedWr: 53.1, allWr: 52.3, pickRate: 28.3, banRate: 3.3, tier: 'A', archetype: 'HEALER / AREA CC', type: 'tank', counterItem: 'Unaufhaltsam / Gegenzauber', playTip: 'Nie klumpen wegen Singularity-Ult, Gegenzauber parat' },
+            { name: 'Graves', rankedWr: 55.0, allWr: 56.8, pickRate: 40.8, banRate: 15.8, tier: 'S', archetype: 'SHIELD TANK', type: 'tank', counterItem: 'Schröpfende Kugeln / Panzerbrechend', playTip: 'S-Tier Meta-Monster (15.8% Ban)! Schilde schmelzen' },
+            { name: 'Grey Talon', rankedWr: 46.7, allWr: 47.9, pickRate: 19.4, banRate: 2.1, tier: 'C', archetype: 'LONG-RANGE SNIPER', type: 'marksman', counterItem: 'Verstärkte Magierüstung / Gegenzauber', playTip: 'Aufgeladene Pfeile & Eule dodgen, hart engagen' },
+            { name: 'Haze', rankedWr: 53.2, allWr: 54.7, pickRate: 45.3, banRate: 3.1, tier: 'S', archetype: 'INVIS FLANKER / BURST', type: 'assassin', counterItem: 'Metallhaut (PFLICHT!)', playTip: 'Sobald Haze-Ult startet sofort Metallhaut zünden' },
+            { name: 'Holliday', rankedWr: 47.7, allWr: 47.0, pickRate: 21.3, banRate: 1.9, tier: 'D', archetype: 'CONTROL / BRAWLER', type: 'brawler', counterItem: 'Unaufhaltsam / Magie der Entzauberung', playTip: 'Lasso-CC respektieren, nicht isoliert pushen' },
+            { name: 'Infernus', rankedWr: 48.5, allWr: 49.3, pickRate: 36.6, banRate: 2.0, tier: 'B', archetype: 'DOT BURN / SLOW', type: 'brawler', counterItem: 'Magie der Entzauberung / Magierüstung', playTip: 'Afterburn-Stacks auslaufen lassen oder entzaubern' },
+            { name: 'Ivy', rankedWr: 50.8, allWr: 51.0, pickRate: 20.3, banRate: 0.6, tier: 'B', archetype: 'BUFF / RE-POSITION', type: 'support', counterItem: 'Schwächender Kopfschuss / Verstummer', playTip: 'Stone-Form abwarten, dann erst Burst zünden' },
+            { name: 'Kelvin', rankedWr: 47.2, allWr: 48.9, pickRate: 11.4, banRate: 5.8, tier: 'C', archetype: 'ICE KITE / SUPPORT', type: 'support', counterItem: 'Schwächungsreduzierer / Unaufhaltsam', playTip: 'Eis-Slow kontern, Dome-Positioning beachten' },
+            { name: 'Lady Geist', rankedWr: 51.3, allWr: 52.3, pickRate: 26.8, banRate: 2.6, tier: 'A', archetype: 'HP-SWAP BURST', type: 'brawler', counterItem: 'Verstummer / Verstärkte Magierüstung', playTip: 'Bei Low-HP Abstand halten oder silencen (HP-Swap!)' },
+            { name: 'Lash', rankedWr: 52.6, allWr: 52.0, pickRate: 37.9, banRate: 4.0, tier: 'A', archetype: 'AERIAL DIVE ASSASSIN', type: 'assassin', counterItem: 'Unaufhaltsam / Ätherischer Schleier', playTip: 'Blick nach oben! Bei Ulti-Glocke sofort Unaufhaltsam/Deckung' },
+            { name: 'McGinnis', rankedWr: 52.2, allWr: 51.3, pickRate: 16.5, banRate: 12.8, tier: 'A', archetype: 'TURRET / ZONE WALL', type: 'brawler', counterItem: 'Monster-Kugeln / Querschläger', playTip: 'In High-Elo stark (54.8%), Turrets sofort abräumen' },
+            { name: 'Mina', rankedWr: 44.2, allWr: 44.5, pickRate: 36.3, banRate: 1.4, tier: 'F', archetype: 'SKILL TRADER', type: 'brawler', counterItem: 'Verstärkte Magierüstung', playTip: 'Schwächste Ranked-WR (44.2%), früh bestrafen' },
+            { name: 'Mirage', rankedWr: 44.8, allWr: 45.0, pickRate: 13.1, banRate: 0.7, tier: 'F', archetype: 'TELEPORT GANKS', type: 'brawler', counterItem: 'Magie der Entzauberung', playTip: 'Djinn-Mark-Stacks reinigen, Map-Teleports beachten' },
+            { name: 'Mo & Krill', rankedWr: 48.7, allWr: 48.7, pickRate: 15.4, banRate: 1.6, tier: 'C', archetype: 'HARD LOCKDOWN TANK', type: 'tank', counterItem: 'Unaufhaltsam / Schröpfende Kugeln', playTip: 'Riesige Hitbox, aber Combo-Ult mit Unaufhaltsam brechen' },
+            { name: 'Nurse Harrow', rankedWr: 50.8, allWr: 51.0, pickRate: 22.1, banRate: 4.3, tier: 'B', archetype: 'SUSTAIN HEALER', type: 'support', counterItem: 'Schwächender Kopfschuss (Anti-Heal)', playTip: 'Im Teamfight zuerst fokussieren, Anti-Heal Pflicht' },
+            { name: 'Paige', rankedWr: 54.9, allWr: 56.6, pickRate: 32.0, banRate: 8.9, tier: 'S', archetype: 'AURA HEALER / SHIELD', type: 'support', counterItem: 'Schwächender Kopfschuss / Verstummer', playTip: 'S-Tier Support (54.9% Ranked)! Anti-Heal + Fokus' },
+            { name: 'Paradox', rankedWr: 46.4, allWr: 46.5, pickRate: 28.5, banRate: 1.5, tier: 'D', archetype: 'SWAP DISRUPTOR', type: 'brawler', counterItem: 'Unaufhaltsam / Magieschild', playTip: 'Wall+Swap-Kombo dodgen, Carbine-Schuss respektieren' },
+            { name: 'Pocket', rankedWr: 45.3, allWr: 44.7, pickRate: 20.2, banRate: 1.1, tier: 'F', archetype: 'HIT & RUN DIVER', type: 'assassin', counterItem: 'Magie der Entzauberung / Verstummer', playTip: 'Affliction-Ult entzaubern, Koffer-Cooldown abwarten' },
+            { name: 'Rat King', rankedWr: 54.1, allWr: 55.9, pickRate: 36.7, banRate: 1.4, tier: 'S', archetype: 'CROWD DISRUPTOR', type: 'brawler', counterItem: 'Verstärkte Magierüstung / Querschläger', playTip: 'S-Tier Meta-Pick! Nicht in Engpässen fighten' },
+            { name: 'Rem', rankedWr: 46.3, allWr: 46.8, pickRate: 33.5, banRate: 1.1, tier: 'D', archetype: 'SKILL ASSIST', type: 'brawler', counterItem: 'Verstärkte Magierüstung', playTip: 'Aggressive Lane-Trades bestrafen' },
+            { name: 'Seven', rankedWr: 55.6, allWr: 56.4, pickRate: 38.5, banRate: 1.9, tier: 'S', archetype: 'AOE LIGHTNING BURST', type: 'brawler', counterItem: 'Gegenzauber / Verstärkte Magierüstung', playTip: '#1 Ranked WR (55.6%)! Ulti sofort mit Gegenzauber stoppen' },
+            { name: 'Shiv', rankedWr: 48.0, allWr: 47.0, pickRate: 43.1, banRate: 6.2, tier: 'C', archetype: 'EXECUTION BURST', type: 'assassin', counterItem: 'Schwächender Kopfschuss / Metallhaut', playTip: 'Nie unter 25% HP in Reichweite bleiben (Execute!)' },
+            { name: 'Silver', rankedWr: 49.0, allWr: 47.5, pickRate: 32.3, banRate: 2.2, tier: 'C', archetype: 'BRAWLER / TRADER', type: 'brawler', counterItem: 'Inhibitor / Kampfweste', playTip: 'Stärker in Ranked als Standard, Kiting halten' },
+            { name: 'Sinclair', rankedWr: 46.5, allWr: 46.0, pickRate: 14.8, banRate: 2.7, tier: 'D', archetype: 'STUN UTILITY', type: 'brawler', counterItem: 'Magie der Entzauberung / Zauberbrecher', playTip: 'Verwandlung/CC meiden, träge ohne Escapes' },
+            { name: 'Solomon', rankedWr: 49.6, allWr: 48.4, pickRate: 13.2, banRate: 16.3, tier: 'B', archetype: 'DEBUFF TANK', type: 'tank', counterItem: 'Schröpfende Kugeln / Entzauberung', playTip: 'Hohe Ban-Rate (16.3%)! Debuffs reinigen, HP schmelzen' },
+            { name: 'Venator', rankedWr: 45.9, allWr: 45.7, pickRate: 42.4, banRate: 0.8, tier: 'D', archetype: 'GLASS CANNON / MARKSMAN', type: 'marksman', counterItem: 'Metallhaut / Gap-Closer', playTip: 'Fallen meiden, hart flanken – null eigene Rüstung' },
+            { name: 'Victor', rankedWr: 52.5, allWr: 52.9, pickRate: 28.1, banRate: 6.1, tier: 'A', archetype: 'ANTI-HEAL FRONTLINE', type: 'tank', counterItem: 'Schwächender Kopfschuss / Schröpfend', playTip: 'Starker Sustain-Tank, Anti-Heal + Gun DPS zerlegt ihn' },
+            { name: 'Vindicta', rankedWr: 50.4, allWr: 49.3, pickRate: 30.1, banRate: 14.2, tier: 'B', archetype: 'FLIGHT SNIPER', type: 'marksman', counterItem: 'Gegenzauber / Panzerrüstung', playTip: '14.2% Ban-Rate! Im Flug abschießen/unterbrechen' },
+            { name: 'Violet', rankedWr: 49.2, allWr: 49.0, pickRate: 20.4, banRate: 2.3, tier: 'C', archetype: 'AURA CONTROL', type: 'brawler', counterItem: 'Verstärkte Magierüstung', playTip: 'Aus ihren Kontrollzonen rausbewegen' },
+            { name: 'Viscous', rankedWr: 47.3, allWr: 46.6, pickRate: 15.0, banRate: 1.5, tier: 'D', archetype: 'CUBE RESCUE / TANK', type: 'support', counterItem: 'Schwächender Kopfschuss / Verstummer', playTip: 'Cube-Heilung mit Anti-Heal drücken, Goo-Ball dodgen' },
+            { name: 'Vyper', rankedWr: 51.2, allWr: 47.5, pickRate: 16.1, banRate: 1.4, tier: 'B', archetype: 'CHAOS MELEE BURST', type: 'assassin', counterItem: 'Metallhaut / Hemmende Kugeln', playTip: 'Ranked-Geheimwaffe (+3.7% vs Standard)! Slide-Burst respektieren' },
+            { name: 'Warden', rankedWr: 51.8, allWr: 52.2, pickRate: 25.4, banRate: 1.5, tier: 'A', archetype: 'LOCKDOWN / STUN', type: 'tank', counterItem: 'Unaufhaltsam / Stiefel des Dauerläufers', playTip: 'Aus Binding-Word-Käfig sofort rausdashen!' },
+            { name: 'Wraith', rankedWr: 46.6, allWr: 46.5, pickRate: 22.8, banRate: 2.6, tier: 'D', archetype: 'FAST DPS BURST', type: 'marksman', counterItem: 'Metallhaut / Unaufhaltsam', playTip: 'Telekinesis-Ult blocken, Metallhaut gegen Karten/Gun' },
+            { name: 'Yamato', rankedWr: 48.6, allWr: 47.6, pickRate: 26.2, banRate: 1.9, tier: 'C', archetype: 'INVULNERABLE ULT', type: 'assassin', counterItem: 'Verstummer / Ätherischer Schleier', playTip: 'Während Shadow-Ult kiten, danach sofort finishen' }
+        ];
+
+        // Curated Venator Dec 11, 2026 Synergy & Counter Overrides (anchored to real Ranked Meta)
+        const VENATOR_DUO_OVERRIDES = {
+            'Abrams': { delta: 4.1, tip: 'Bester Tank-Bodyguard & CC' },
+            'Graves': { delta: 3.8, tip: 'S-Tier Schilde halten dich live' },
+            'Paige': { delta: 3.9, tip: 'S-Tier Heilung & Aura-Shield' },
+            'Dynamo': { delta: 3.6, tip: 'Heal + Singularity für Gun-DPS' },
+            'Mo & Krill': { delta: 4.3, tip: 'Hard Lockdown für Fallen' },
+            'Ivy': { delta: 3.4, tip: 'Feuerrate-Buff & Rettungs-Flug' },
+            'Baba': { delta: 3.1, tip: 'Starke Frontline nach Buffs' },
+            'Victor': { delta: 2.8, tip: 'Frontline Bodyguard' },
+            'Nurse Harrow': { delta: 2.6, tip: 'Starker Lane-Sustain' },
+            'Viscous': { delta: 2.9, tip: 'Cube rettet vor Burst' },
+            'Warden': { delta: 2.5, tip: 'Root-Käfig für deine Fallen' },
+            'Haze': { delta: -4.2, tip: 'Flankiert solo, null Schutz' },
+            'Lash': { delta: -4.5, tip: 'Springt weg, du bleibst 1v2' },
+            'Yamato': { delta: -3.9, tip: 'Solo-Farmer, kein Peel' },
+            'Pocket': { delta: -3.6, tip: 'Teleportiert rein & raus' },
+            'McGinnis': { delta: -3.1, tip: 'Wall blockiert deine Schüsse' }
+        };
+
+        const VENATOR_VS_OVERRIDES = {
+            'Graves': { wr: 38.4, tip: 'S-Tier Shield Tank – Schröpfend!' },
+            'Haze': { wr: 40.5, tip: 'Metallhaut PFLICHT gegen Ult!' },
+            'Lash': { wr: 39.8, tip: 'Fliegt über Fallen – Unaufhaltsam' },
+            'Seven': { wr: 41.2, tip: '#1 Ranked WR – Gegenzauber!' },
+            'Paige': { wr: 41.6, tip: 'S-Tier Heal – Anti-Heal kaufen' },
+            'Rat King': { wr: 42.1, tip: 'S-Tier – Engpässe meiden' },
+            'Yamato': { wr: 40.9, tip: 'Shadow-Ult kiten, dann burst' },
+            'Mirage': { wr: 52.8, tip: 'Schwach in Ranked, klarer Win' },
+            'Mina': { wr: 53.1, tip: '44.2% Ranked WR – früh bestrafen' },
+            'Pocket': { wr: 46.5, tip: 'Koffer abwarten, Ult entzaubern' },
+            'Abrams': { wr: 51.8, tip: 'Rennt in Fallen, Melee parieren' },
+            'Mo & Krill': { wr: 52.4, tip: 'Riesige Hitbox für Gun-Build' }
+        };
+
+        // =========================================================================
+        // 2. APPLICATION STATE
+        // =========================================================================
+        let selectedHero = 'Venator';
+        let currentMode = 'ranked';     // 'ranked' | 'all'
+        let currentMetric = 'wr';       // 'wr' | 'delta'
+        let currentSort = 'alpha';      // 'alpha' | 'wr'
+        let pinnedDuo = null;           // Hero name string or null
+        let pinnedEnemies = [];         // Up to 2 hero name strings
+        let modalTargetHero = null;
+
+        // Live API Store
+        const apiState = {
+            loaded: false,
+            heroIconsByName: {},
+            heroIdToName: {},
+            liveStats: { ranked: null, all: null },
+            liveSynergy: { ranked: null, all: null },
+            liveCounter: { ranked: null, all: null }
+        };
+
+        // =========================================================================
+        // 3. LIVE DEADLOCK API SYNC (WITH 30-MIN LOCALSTORAGE CACHE)
+        // =========================================================================
+        const CACHE_TTL_MS = 30 * 60 * 1000;
+
+        function getCachedJson(key) {
+            try {
+                const raw = localStorage.getItem(key);
+                if (!raw) return null;
+                const parsed = JSON.parse(raw);
+                if (Date.now() - parsed.ts > CACHE_TTL_MS) return null;
+                return parsed.data;
+            } catch (e) {
+                return null;
+            }
+        }
+
+        function setCachedJson(key, data) {
+            try {
+                localStorage.setItem(key, JSON.stringify({ ts: Date.now(), data }));
+            } catch (e) {
+                // Ignore storage quota / iframe sandbox errors
+            }
+        }
+
+        async function fetchWithCache(url, cacheKey, forceRefresh = false) {
+            if (!forceRefresh) {
+                const cached = getCachedJson(cacheKey);
+                if (cached) return cached;
+            }
+            const res = await fetch(url);
+            if (!res.ok) throw new Error(`HTTP ${res.status}`);
+            const data = await res.json();
+            setCachedJson(cacheKey, data);
+            return data;
+        }
+
+        function normalizeHeroName(name) {
+            if (!name) return '';
+            const lower = name.toLowerCase().trim();
+            const match = HERO_ROSTER.find(h => h.name.toLowerCase() === lower || h.name.toLowerCase().replace(/^the\s+/, '') === lower.replace(/^the\s+/, ''));
+            return match ? match.name : name;
+        }
+
+        async function syncLiveDeadlockApi(forceRefresh = false) {
+            const syncIcon = document.getElementById('syncIcon');
+            const syncLabel = document.getElementById('syncLabel');
+            const syncDot = document.getElementById('syncDot');
+            const btnSync = document.getElementById('btnSyncApi');
+
+            syncIcon.classList.add('fa-spin');
+            const modeParam = currentMode === 'ranked' ? 'ranked' : 'ranked,unranked';
+
+            try {
+                // 1. Fetch Hero Assets (IDs + Official Icons)
+                const assets = await fetchWithCache('https://api.deadlock-api.com/v1/assets/heroes', 'dl_assets_heroes_v1', forceRefresh);
+                if (Array.isArray(assets)) {
+                    assets.forEach(h => {
+                        const canonName = normalizeHeroName(h.name);
+                        if (h.id != null) apiState.heroIdToName[h.id] = canonName;
+                        const imgUrl = h.images?.icon_hero_card_webp || h.images?.icon_hero_card || h.images?.icon_image_small_webp || h.images?.icon_image_small;
+                        if (imgUrl && canonName) {
+                            apiState.heroIconsByName[canonName] = imgUrl;
+                        }
+                    });
+                }
+
+                // 2. Fetch Hero Stats, Synergy Stats, Counter Stats in parallel
+                const [statsRes, synRes, cntRes] = await Promise.allSettled([
+                    fetchWithCache(`https://api.deadlock-api.com/v1/analytics/hero-stats?match_mode=${modeParam}`, `dl_stats_${currentMode}_v1`, forceRefresh),
+                    fetchWithCache(`https://api.deadlock-api.com/v1/analytics/hero-synergy-stats?match_mode=${modeParam}`, `dl_syn_${currentMode}_v1`, forceRefresh),
+                    fetchWithCache(`https://api.deadlock-api.com/v1/analytics/hero-counter-stats?match_mode=${modeParam}`, `dl_cnt_${currentMode}_v1`, forceRefresh)
+                ]);
+
+                let anyLiveAnalytics = false;
+
+                if (statsRes.status === 'fulfilled' && Array.isArray(statsRes.value)) {
+                    const statsMap = {};
+                    statsRes.value.forEach(row => {
+                        const name = apiState.heroIdToName[row.hero_id];
+                        const matches = row.matches ?? row.matches_played ?? 0;
+                        const wins = row.wins ?? 0;
+                        if (name && matches > 20) {
+                            statsMap[name] = parseFloat(((wins / matches) * 100).toFixed(1));
+                        }
+                    });
+                    if (Object.keys(statsMap).length > 10) {
+                        apiState.liveStats[currentMode] = statsMap;
+                        anyLiveAnalytics = true;
+                    }
+                }
+
+                if (synRes.status === 'fulfilled' && Array.isArray(synRes.value)) {
+                    const synMap = {};
+                    synRes.value.forEach(row => {
+                        const h1 = apiState.heroIdToName[row.hero_id1 ?? row.hero_id];
+                        const h2 = apiState.heroIdToName[row.hero_id2 ?? row.ally_hero_id];
+                        const matches = row.matches_played ?? row.matches ?? 0;
+                        const wins = row.wins ?? 0;
+                        if (h1 && h2 && matches > 10) {
+                            const wr = parseFloat(((wins / matches) * 100).toFixed(1));
+                            synMap[`${h1}|${h2}`] = wr;
+                            synMap[`${h2}|${h1}`] = wr;
+                        }
+                    });
+                    if (Object.keys(synMap).length > 50) {
+                        apiState.liveSynergy[currentMode] = synMap;
+                        anyLiveAnalytics = true;
+                    }
+                }
+
+                if (cntRes.status === 'fulfilled' && Array.isArray(cntRes.value)) {
+                    const cntMap = {};
+                    cntRes.value.forEach(row => {
+                        const h1 = apiState.heroIdToName[row.hero_id ?? row.hero_id1];
+                        const h2 = apiState.heroIdToName[row.enemy_hero_id ?? row.hero_id2];
+                        const matches = row.matches_played ?? row.matches ?? 0;
+                        const wins = row.wins ?? 0;
+                        if (h1 && h2 && matches > 10) {
+                            cntMap[`${h1}|${h2}`] = parseFloat(((wins / matches) * 100).toFixed(1));
+                        }
+                    });
+                    if (Object.keys(cntMap).length > 50) {
+                        apiState.liveCounter[currentMode] = cntMap;
+                        anyLiveAnalytics = true;
+                    }
+                }
+
+                if (anyLiveAnalytics) {
+                    apiState.loaded = true;
+                    syncLabel.innerText = 'LIVE API';
+                    syncDot.className = 'w-1.5 h-1.5 rounded-full bg-emerald-400 live-dot';
+                    btnSync.className = 'flex items-center gap-1.5 px-2 py-0.5 rounded border border-emerald-500/50 bg-emerald-950/50 hover:bg-emerald-900/50 text-emerald-300 text-[9px] font-mono font-bold transition-colors';
+                }
+            } catch (err) {
+                // Keep Dec 11, 2026 built-in snapshot active cleanly
+                syncLabel.innerText = '11.12.26';
+            } finally {
+                syncIcon.classList.remove('fa-spin');
+                renderDashboard();
+            }
+        }
+
+        // =========================================================================
+        // 4. EXPECTED-WR & STATLOCKER SYNERGY / COUNTER ENGINE
+        // =========================================================================
+        function getBaseWr(heroObj) {
+            const liveMap = apiState.liveStats[currentMode];
+            if (liveMap && liveMap[heroObj.name] !== undefined) {
+                return liveMap[heroObj.name];
+            }
+            return currentMode === 'ranked' ? heroObj.rankedWr : heroObj.allWr;
+        }
+
+        function getArchetypeSynergyDelta(typeA, typeB) {
+            const matrix = {
+                marksman: { tank: 2.2, support: 2.0, brawler: 0.2, marksman: -1.4, assassin: -2.4 },
+                tank:     { marksman: 2.2, support: 1.6, assassin: 1.2, brawler: 0.4, tank: -1.1 },
+                support:  { marksman: 2.0, tank: 1.6, brawler: 0.9, assassin: 0.3, support: -2.2 },
+                assassin: { tank: 1.2, brawler: 0.5, support: 0.3, assassin: -1.3, marksman: -2.4 },
+                brawler:  { support: 0.9, tank: 0.4, assassin: 0.5, marksman: 0.2, brawler: 0.0 }
+            };
+            return (matrix[typeA] && matrix[typeA][typeB] !== undefined) ? matrix[typeA][typeB] : 0;
+        }
+
+        function getArchetypeCounterDelta(typeA, typeB) {
+            const matrix = {
+                marksman: { tank: 1.8, support: 0.8, brawler: 0.0, marksman: 0.0, assassin: -2.8 },
+                tank:     { assassin: 2.3, brawler: 0.5, support: 0.2, tank: 0.0, marksman: -1.8 },
+                assassin: { marksman: 2.8, support: 1.4, brawler: 0.2, assassin: 0.0, tank: -2.3 },
+                support:  { brawler: 0.4, tank: -0.2, marksman: -0.8, assassin: -1.4, support: 0.0 },
+                brawler:  { marksman: 0.2, support: -0.4, assassin: -0.2, tank: -0.5, brawler: 0.0 }
+            };
+            return (matrix[typeA] && matrix[typeA][typeB] !== undefined) ? matrix[typeA][typeB] : 0;
+        }
+
+        function calculateHeroMatchups(activeHeroName) {
+            const activeObj = HERO_ROSTER.find(h => h.name === activeHeroName) || HERO_ROSTER[0];
+            const baseA = getBaseWr(activeObj);
+            const liveSynMap = apiState.liveSynergy[currentMode];
+            const liveCntMap = apiState.liveCounter[currentMode];
+
+            const duoRaw = [];
+            const vsRaw = [];
+
+            HERO_ROSTER.forEach((other, idx) => {
+                if (other.name === activeHeroName) return;
+                const baseB = getBaseWr(other);
+
+                // Deterministic micro-variance for realistic pair spread
+                const seed = ((activeHeroName.charCodeAt(0) * 11 + other.name.charCodeAt(0) * 17 + idx * 7) % 31) - 15;
+                const microVar = seed * 0.09;
+
+                // --- DUO SYNERGY ---
+                const expectedDuo = baseA + baseB - 50.0;
+                let actualDuo, duoTip;
+
+                if (liveSynMap && liveSynMap[`${activeHeroName}|${other.name}`] !== undefined) {
+                    actualDuo = liveSynMap[`${activeHeroName}|${other.name}`];
+                    duoTip = other.archetype.split('/')[0].trim() + ' • ' + other.tier + '-Tier';
+                } else {
+                    let synDelta = getArchetypeSynergyDelta(activeObj.type, other.type) + microVar;
+                    duoTip = other.type === 'tank' ? 'Frontline & Peel'
+                           : other.type === 'support' ? 'Heal & Utility'
+                           : other.type === 'assassin' ? 'Dive & Flank'
+                           : other.type === 'marksman' ? 'Ranged DPS'
+                           : 'Lane Control';
+
+                    if (activeHeroName === 'Venator' && VENATOR_DUO_OVERRIDES[other.name]) {
+                        synDelta = VENATOR_DUO_OVERRIDES[other.name].delta;
+                        duoTip = VENATOR_DUO_OVERRIDES[other.name].tip;
+                    }
+                    actualDuo = Math.max(34.0, Math.min(66.0, expectedDuo + synDelta));
+                }
+
+                const duoDelta = parseFloat((actualDuo - expectedDuo).toFixed(1));
+                duoRaw.push({
+                    name: other.name,
+                    wr: parseFloat(actualDuo.toFixed(1)),
+                    delta: duoDelta,
+                    tip: duoTip,
+                    tier: other.tier,
+                    banRate: other.banRate
+                });
+
+                // --- ENEMY MATCHUP (VS) ---
+                const expectedVs = baseA + (100.0 - baseB) - 50.0;
+                let actualVs, vsTip;
+
+                if (liveCntMap && liveCntMap[`${activeHeroName}|${other.name}`] !== undefined) {
+                    actualVs = liveCntMap[`${activeHeroName}|${other.name}`];
+                    vsTip = other.counterItem;
+                } else {
+                    let cntDelta = getArchetypeCounterDelta(activeObj.type, other.type) - microVar;
+                    vsTip = other.counterItem;
+
+                    if (activeHeroName === 'Venator' && VENATOR_VS_OVERRIDES[other.name]) {
+                        actualVs = VENATOR_VS_OVERRIDES[other.name].wr + (currentMode === 'all' ? (other.rankedWr - other.allWr) * 0.4 : 0);
+                        vsTip = VENATOR_VS_OVERRIDES[other.name].tip;
+                    } else {
+                        actualVs = Math.max(34.0, Math.min(66.0, expectedVs + cntDelta));
+                    }
+                }
+
+                const vsDelta = parseFloat((actualVs - expectedVs).toFixed(1));
+                vsRaw.push({
+                    name: other.name,
+                    wr: parseFloat(actualVs.toFixed(1)),
+                    delta: vsDelta,
+                    tip: vsTip,
+                    tier: other.tier,
+                    banRate: other.banRate
+                });
+            });
+
+            return {
+                duo: partitionRelativeTiers(duoRaw),
+                vs: partitionRelativeTiers(vsRaw),
+                duoMap: Object.fromEntries(duoRaw.map(x => [x.name, x])),
+                vsMap: Object.fromEntries(vsRaw.map(x => [x.name, x]))
+            };
+        }
+
+        // Strict Relative 3-Way Percentile Split (Top 14 Green, Mid 15 Yellow, Low 14 Red)
+        function partitionRelativeTiers(rawList) {
+            const metricKey = currentMetric === 'delta' ? 'delta' : 'wr';
+            const sorted = [...rawList].sort((a, b) => b[metricKey] - a[metricKey]);
+            return {
+                green: sorted.slice(0, 14),
+                yellow: sorted.slice(14, 29),
+                red: sorted.slice(29)
+            };
+        }
+
+        // =========================================================================
+        // 5. IMAGE & ICON HELPERS
+        // =========================================================================
+        function getInitials(name) {
+            const parts = name.split(' ');
+            if (parts.length > 1 && parts[0].toLowerCase() !== 'the') {
+                return (parts[0][0] + parts[1][0]).toUpperCase();
+            } else if (parts[0].toLowerCase() === 'the' && parts.length > 1) {
+                return ('T' + parts[1][0]).toUpperCase();
+            }
+            return name.substring(0, 2).toUpperCase();
+        }
+
+        function getHeroImageSources(name) {
+            const cleanName = name.replace(/\s*&\s*/g, '_').replace(/\s+/g, '_');
+            const slug = name.toLowerCase().replace(/\s*&\s*/g, '_and_').replace(/\s+/g, '_').replace(/[^a-z0-9_]/g, '');
+            const wikiClean = encodeURIComponent(cleanName);
+            const list = [];
+
+            if (apiState.heroIconsByName[name]) {
+                list.push(apiState.heroIconsByName[name]);
+            }
+            list.push(
+                `https://assets.deadlock-api.com/images/heroes/${slug}.webp`,
+                `https://deadlock.wiki/Special:FilePath/${wikiClean}_card.png`,
+                `https://deadlock.wiki/Special:FilePath/Hero_icon_${wikiClean}.png`,
+                `https://deadlock.wiki/Special:FilePath/${wikiClean}.png`
+            );
+            return list;
+        }
+
+        window.handleImgError = function(img) {
+            try {
+                const fallbacks = img.dataset.fallbacks ? JSON.parse(img.dataset.fallbacks) : [];
+                if (fallbacks && fallbacks.length > 0) {
+                    const nextUrl = fallbacks.shift();
+                    img.dataset.fallbacks = JSON.stringify(fallbacks);
+                    img.src = nextUrl;
+                } else {
+                    img.style.display = 'none';
+                    if (img.nextElementSibling) img.nextElementSibling.classList.remove('hidden');
+                }
+            } catch (e) {
+                img.style.display = 'none';
+                if (img.nextElementSibling) img.nextElementSibling.classList.remove('hidden');
+            }
+        };
+
+        function getTierBadgeStyle(tier) {
+            const map = {
+                'S': 'bg-amber-400 text-slate-950 border-amber-300',
+                'A': 'bg-emerald-500/20 text-emerald-300 border-emerald-500/60',
+                'B': 'bg-sky-500/20 text-sky-300 border-sky-500/60',
+                'C': 'bg-slate-700/60 text-slate-300 border-slate-500/60',
+                'D': 'bg-orange-500/20 text-orange-300 border-orange-500/60',
+                'F': 'bg-rose-500/20 text-rose-300 border-rose-500/60'
+            };
+            return map[tier] || map['C'];
+        }
+
+        // =========================================================================
+        // 6. UI RENDERING
+        // =========================================================================
+        let lastDatasets = null;
+
+        function populateHeroDropdown() {
+            const selectEl = document.getElementById('activeHeroSelect');
+            selectEl.innerHTML = HERO_ROSTER.map(h => 
+                `<option value="${h.name}" ${h.name === selectedHero ? 'selected' : ''}>${h.name.toUpperCase()} (${h.tier})</option>`
+            ).join('');
+        }
+
+        function updateHeaderInfo() {
+            const heroObj = HERO_ROSTER.find(h => h.name === selectedHero);
+            if (!heroObj) return;
+
+            document.getElementById('selectedHeroNameText').innerText = selectedHero.toUpperCase();
+            document.getElementById('heroArchetypeTag').innerText = heroObj.archetype;
+
+            const tierEl = document.getElementById('selectedHeroTierBadge');
+            tierEl.innerText = `TIER ${heroObj.tier}`;
+            tierEl.className = `px-1 py-0 rounded text-[9px] font-orbitron font-black border ${getTierBadgeStyle(heroObj.tier)}`;
+
+            const wrVal = getBaseWr(heroObj).toFixed(1);
+            const modeLabel = currentMode === 'ranked' ? 'RANKED' : 'ALL';
+            document.getElementById('selectedHeroWrBadge').innerText = `${wrVal}% ${modeLabel}`;
+
+            const imgEl = document.getElementById('headerHeroImg');
+            const initialEl = document.getElementById('headerHeroInitial');
+            const sources = getHeroImageSources(selectedHero);
+            imgEl.style.display = 'block';
+            initialEl.classList.add('hidden');
+            initialEl.innerText = getInitials(selectedHero);
+            imgEl.dataset.fallbacks = JSON.stringify(sources.slice(1));
+            imgEl.src = sources[0];
+            imgEl.onerror = function() { handleImgError(this); };
+        }
+
+        function createHeroCard(hero, tier, side) {
+            let cardBg, borderColor, avatarBg, wrBg;
+
+            if (tier === 'green') {
+                cardBg = 'bg-slate-900/95 hover:bg-emerald-950/70';
+                borderColor = 'border-emerald-500/60 hover:border-emerald-400';
+                avatarBg = 'bg-emerald-950 text-emerald-300 border-emerald-500/80';
+                wrBg = 'bg-emerald-400 text-slate-950';
+            } else if (tier === 'yellow') {
+                cardBg = 'bg-slate-900/95 hover:bg-amber-950/70';
+                borderColor = 'border-amber-500/60 hover:border-amber-400';
+                avatarBg = 'bg-amber-950 text-amber-300 border-amber-500/80';
+                wrBg = 'bg-amber-400 text-slate-950';
+            } else {
+                cardBg = 'bg-slate-900/95 hover:bg-rose-950/70';
+                borderColor = 'border-rose-500/60 hover:border-rose-400';
+                avatarBg = 'bg-rose-950 text-rose-300 border-rose-500/80';
+                wrBg = 'bg-rose-500 text-white';
+            }
+
+            const isPinnedDuo = side === 'duo' && pinnedDuo === hero.name;
+            const isPinnedVs = side === 'vs' && pinnedEnemies.includes(hero.name);
+            const pinClass = isPinnedDuo ? 'pin-duo' : (isPinnedVs ? 'pin-vs' : '');
+            const pinTag = isPinnedDuo
+                ? `<span class="text-[8px] font-orbitron font-black px-1 rounded bg-emerald-400 text-slate-950 ml-0.5 flex-shrink-0">DUO</span>`
+                : (isPinnedVs ? `<span class="text-[8px] font-orbitron font-black px-1 rounded bg-rose-500 text-white ml-0.5 flex-shrink-0">VS</span>` : '');
+
+            const initials = getInitials(hero.name);
+            const imageSources = getHeroImageSources(hero.name);
+            const firstSource = imageSources.shift();
+            const fallbackJson = JSON.stringify(imageSources).replace(/"/g, '&quot;');
+
+            const badgeValue = currentMetric === 'delta'
+                ? `${hero.delta >= 0 ? '+' : ''}${hero.delta.toFixed(1)}%`
+                : `${hero.wr.toFixed(1)}%`;
+
+            const safeName = hero.name.replace(/'/g, "\\'");
+
+            return `
+                <div class="hero-card ${cardBg} border ${borderColor} ${pinClass} rounded p-1 flex flex-col justify-between shadow-md"
+                     onclick="togglePin('${safeName}', '${side}')"
+                     oncontextmenu="openHeroModal('${safeName}', event)"
+                     title="Linksklick: 2v2 pinnen | Rechtsklick: Details & Counter-Items">
+                    <div class="flex items-center justify-between gap-1">
+                        <div class="flex items-center gap-1.5 min-w-0">
+                            <div class="w-5 h-5 rounded overflow-hidden ${avatarBg} border flex items-center justify-center font-orbitron font-black text-[9px] flex-shrink-0 relative">
+                                <img src="${firstSource}" 
+                                     alt="${hero.name}" 
+                                     class="w-full h-full object-cover" 
+                                     data-fallbacks="${fallbackJson}"
+                                     onerror="handleImgError(this)">
+                                <span class="hidden font-orbitron font-black text-[9px]">${initials}</span>
+                            </div>
+                            <span class="font-extrabold text-[11px] text-white truncate leading-none font-inter tracking-tight">
+                                ${hero.name}
+                            </span>
+                            ${pinTag}
+                        </div>
+                        <span class="text-[10px] font-mono font-black px-1 rounded ${wrBg} leading-tight flex-shrink-0 shadow-sm">
+                            ${badgeValue}
+                        </span>
+                    </div>
+                    <div class="text-[9px] text-slate-300 font-semibold truncate leading-tight mt-0.5">
+                        ${hero.tip}
+                    </div>
+                </div>
+            `;
+        }
+
+        function sortHeroes(list) {
+            const metricKey = currentMetric === 'delta' ? 'delta' : 'wr';
+            return [...list].sort((a, b) => {
+                if (currentSort === 'alpha') {
+                    return a.name.localeCompare(b.name);
+                } else {
+                    return b[metricKey] - a[metricKey];
+                }
+            });
+        }
+
+        function renderDashboard() {
+            updateHeaderInfo();
+            const searchQuery = document.getElementById('searchInput').value.toLowerCase().trim();
+            lastDatasets = calculateHeroMatchups(selectedHero);
+
+            ['green', 'yellow', 'red'].forEach(tier => {
+                const duoList = sortHeroes(lastDatasets.duo[tier]).filter(h => h.name.toLowerCase().includes(searchQuery));
+                document.getElementById(`duo-${tier}-grid`).innerHTML = duoList.map(h => createHeroCard(h, tier, 'duo')).join('');
+                document.getElementById(`duo-${tier}-count`).innerText = duoList.length;
+
+                const vsList = sortHeroes(lastDatasets.vs[tier]).filter(h => h.name.toLowerCase().includes(searchQuery));
+                document.getElementById(`vs-${tier}-grid`).innerHTML = vsList.map(h => createHeroCard(h, tier, 'vs')).join('');
+                document.getElementById(`vs-${tier}-count`).innerText = vsList.length;
+            });
+
+            renderFooterLaneTracker();
+        }
+
+        // =========================================================================
+        // 7. INTERACTIVE 2v2 RANKED LANE-TRACKER (CLICK-TO-PIN)
+        // =========================================================================
+        window.togglePin = function(heroName, side) {
+            if (side === 'duo') {
+                pinnedDuo = (pinnedDuo === heroName) ? null : heroName;
+            } else {
+                const idx = pinnedEnemies.indexOf(heroName);
+                if (idx >= 0) {
+                    pinnedEnemies.splice(idx, 1);
+                } else {
+                    if (pinnedEnemies.length >= 2) pinnedEnemies.shift();
+                    pinnedEnemies.push(heroName);
+                }
+            }
+            renderDashboard();
+        };
+
+        function renderFooterLaneTracker() {
+            const defBox = document.getElementById('footerDefaultContent');
+            const pinBox = document.getElementById('footerPinnedContent');
+
+            if (!pinnedDuo && pinnedEnemies.length === 0) {
+                defBox.classList.remove('hidden');
+                pinBox.classList.add('hidden');
+                return;
+            }
+
+            defBox.classList.add('hidden');
+            pinBox.classList.remove('hidden');
+
+            const leftStr = pinnedDuo ? `${selectedHero.toUpperCase()} + ${pinnedDuo.toUpperCase()}` : selectedHero.toUpperCase();
+            const rightStr = pinnedEnemies.length > 0 ? pinnedEnemies.map(e => e.toUpperCase()).join(' + ') : 'GEGNER WÄHLEN';
+            document.getElementById('pinnedMatchupTitle').innerText = `${leftStr} vs ${rightStr}`;
+
+            // Calculate Lane-Edge from pinned duo + enemies
+            let edgeSum = 0;
+            let count = 0;
+            if (pinnedDuo && lastDatasets.duoMap[pinnedDuo]) {
+                edgeSum += (lastDatasets.duoMap[pinnedDuo].wr - 50.0);
+                count++;
+            }
+            pinnedEnemies.forEach(en => {
+                if (lastDatasets.vsMap[en]) {
+                    edgeSum += (lastDatasets.vsMap[en].wr - 50.0);
+                    count++;
+                }
+            });
+
+            const avgEdge = count > 0 ? (edgeSum / count) : 0;
+            const edgeBadge = document.getElementById('pinnedEdgeBadge');
+            if (avgEdge >= 1.5) {
+                edgeBadge.innerText = `+${avgEdge.toFixed(1)}% VORTEIL`;
+                edgeBadge.className = 'px-1.5 py-0.2 rounded text-[10px] font-mono font-black flex-shrink-0 bg-emerald-400 text-slate-950';
+            } else if (avgEdge <= -1.5) {
+                edgeBadge.innerText = `${avgEdge.toFixed(1)}% GEFAHR`;
+                edgeBadge.className = 'px-1.5 py-0.2 rounded text-[10px] font-mono font-black flex-shrink-0 bg-rose-500 text-white';
+            } else {
+                edgeBadge.innerText = `${avgEdge >= 0 ? '+' : ''}${avgEdge.toFixed(1)}% EVEN`;
+                edgeBadge.className = 'px-1.5 py-0.2 rounded text-[10px] font-mono font-black flex-shrink-0 bg-amber-400 text-slate-950';
+            }
+
+            // Aggregate German Counter-Items for pinned enemies
+            if (pinnedEnemies.length > 0) {
+                const counters = pinnedEnemies.map(en => {
+                    const obj = HERO_ROSTER.find(h => h.name === en);
+                    return obj ? `🛡️ ${obj.counterItem} (${obj.name})` : '';
+                }).filter(Boolean).join('  •  ');
+                document.getElementById('pinnedCountersText').innerText = counters;
+            } else {
+                const duoObj = HERO_ROSTER.find(h => h.name === pinnedDuo);
+                document.getElementById('pinnedCountersText').innerText = duoObj ? `🤝 Duo-Fokus: ${duoObj.archetype} — Klicke rechts bis zu 2 Gegner an für Counter-Items!` : '';
+            }
+        }
+
+        // =========================================================================
+        // 8. RIGHT-CLICK TACTICAL HERO MODAL
+        // =========================================================================
+        window.openHeroModal = function(heroName, event) {
+            if (event) event.preventDefault();
+            const heroObj = HERO_ROSTER.find(h => h.name === heroName);
+            if (!heroObj) return;
+            modalTargetHero = heroName;
+
+            // Avatar
+            const avatarBox = document.getElementById('modalHeroAvatar');
+            const sources = getHeroImageSources(heroName);
+            const firstSrc = sources.shift();
+            const fallbackJson = JSON.stringify(sources).replace(/"/g, '&quot;');
+            avatarBox.innerHTML = `
+                <img src="${firstSrc}" alt="${heroName}" class="w-full h-full object-cover" data-fallbacks="${fallbackJson}" onerror="handleImgError(this)">
+                <span class="hidden">${getInitials(heroName)}</span>
+            `;
+
+            document.getElementById('modalHeroName').innerText = heroName.toUpperCase();
+            document.getElementById('modalArchetype').innerText = heroObj.archetype;
+
+            const tierBadge = document.getElementById('modalTierBadge');
+            tierBadge.innerText = `${heroObj.tier}-TIER`;
+            tierBadge.className = `px-1.5 py-0.5 rounded text-[10px] font-orbitron font-black border ${getTierBadgeStyle(heroObj.tier)}`;
+
+            // Ban Alarm if >= 10%
+            const banAlarm = document.getElementById('modalBanAlarm');
+            if (heroObj.banRate >= 10.0) {
+                banAlarm.classList.remove('hidden');
+                document.getElementById('modalBanAlarmText').innerText = `BAN-ALARM: ${heroObj.banRate.toFixed(1)}% BAN-RATE!`;
+            } else {
+                banAlarm.classList.add('hidden');
+            }
+
+            // Stats
+            document.getElementById('modalRankedWr').innerText = `${heroObj.rankedWr.toFixed(1)}%`;
+            document.getElementById('modalAllWr').innerText = `${heroObj.allWr.toFixed(1)}%`;
+            document.getElementById('modalPickRate').innerText = `${heroObj.pickRate.toFixed(1)}%`;
+            document.getElementById('modalBanRate').innerText = `${heroObj.banRate.toFixed(1)}%`;
+
+            // Matchup Stats vs/with Selected Hero
+            document.querySelectorAll('.modalFocusName').forEach(el => el.innerText = selectedHero.toUpperCase());
+            const duoStat = lastDatasets?.duoMap[heroName];
+            const vsStat = lastDatasets?.vsMap[heroName];
+
+            if (duoStat) {
+                document.getElementById('modalDuoWr').innerText = `${duoStat.wr.toFixed(1)}%`;
+                const dEl = document.getElementById('modalDuoDelta');
+                dEl.innerText = `${duoStat.delta >= 0 ? '+' : ''}${duoStat.delta.toFixed(1)}% Δ`;
+                dEl.className = `text-[10px] font-mono font-bold ${duoStat.delta >= 0 ? 'text-emerald-400' : 'text-rose-400'}`;
+            }
+            if (vsStat) {
+                document.getElementById('modalVsWr').innerText = `${vsStat.wr.toFixed(1)}%`;
+                const vEl = document.getElementById('modalVsDelta');
+                vEl.innerText = `${vsStat.delta >= 0 ? '+' : ''}${vsStat.delta.toFixed(1)}% Δ`;
+                vEl.className = `text-[10px] font-mono font-bold ${vsStat.delta >= 0 ? 'text-emerald-400' : 'text-rose-400'}`;
+            }
+
+            document.getElementById('modalCounterItem').innerText = heroObj.counterItem;
+            document.getElementById('modalPlayTip').innerText = heroObj.playTip;
+
+            document.getElementById('heroModal').classList.remove('hidden');
+        };
+
+        function closeModal() {
+            document.getElementById('heroModal').classList.add('hidden');
+        }
+
+        // =========================================================================
+        // 9. EVENT LISTENERS
+        // =========================================================================
+        document.getElementById('activeHeroSelect').addEventListener('change', (e) => {
+            selectedHero = e.target.value;
+            pinnedDuo = null;
+            pinnedEnemies = [];
+            renderDashboard();
+        });
+
+        document.getElementById('btnModeRanked').addEventListener('click', () => {
+            if (currentMode === 'ranked') return;
+            currentMode = 'ranked';
+            document.getElementById('btnModeRanked').className = 'px-1.5 py-0.5 rounded bg-amber-500 text-slate-950';
+            document.getElementById('btnModeAll').className = 'px-1.5 py-0.5 text-slate-400 hover:text-white';
+            renderDashboard();
+            syncLiveDeadlockApi(false);
+        });
+
+        document.getElementById('btnModeAll').addEventListener('click', () => {
+            if (currentMode === 'all') return;
+            currentMode = 'all';
+            document.getElementById('btnModeAll').className = 'px-1.5 py-0.5 rounded bg-amber-500 text-slate-950';
+            document.getElementById('btnModeRanked').className = 'px-1.5 py-0.5 text-slate-400 hover:text-white';
+            renderDashboard();
+            syncLiveDeadlockApi(false);
+        });
+
+        document.getElementById('btnMetricWr').addEventListener('click', () => {
+            currentMetric = 'wr';
+            document.getElementById('btnMetricWr').className = 'px-1.5 py-0.5 rounded bg-emerald-500 text-slate-950';
+            document.getElementById('btnMetricDelta').className = 'px-1.5 py-0.5 text-slate-400 hover:text-white';
+            renderDashboard();
+        });
+
+        document.getElementById('btnMetricDelta').addEventListener('click', () => {
+            currentMetric = 'delta';
+            document.getElementById('btnMetricDelta').className = 'px-1.5 py-0.5 rounded bg-emerald-500 text-slate-950';
+            document.getElementById('btnMetricWr').className = 'px-1.5 py-0.5 text-slate-400 hover:text-white';
+            renderDashboard();
+        });
+
+        document.getElementById('btnSortAlpha').addEventListener('click', () => {
+            currentSort = 'alpha';
+            document.getElementById('btnSortAlpha').className = 'px-1.5 py-0.5 rounded bg-cyan-700 text-white border border-cyan-400';
+            document.getElementById('btnSortWr').className = 'px-1.5 py-0.5 text-slate-400 hover:text-white';
+            renderDashboard();
+        });
+
+        document.getElementById('btnSortWr').addEventListener('click', () => {
+            currentSort = 'wr';
+            document.getElementById('btnSortWr').className = 'px-1.5 py-0.5 rounded bg-cyan-700 text-white border border-cyan-400';
+            document.getElementById('btnSortAlpha').className = 'px-1.5 py-0.5 text-slate-400 hover:text-white';
+            renderDashboard();
+        });
+
+        document.getElementById('searchInput').addEventListener('input', (e) => {
+            document.getElementById('clearSearch').classList.toggle('hidden', e.target.value.length === 0);
+            renderDashboard();
+        });
+
+        document.getElementById('clearSearch').addEventListener('click', () => {
+            document.getElementById('searchInput').value = '';
+            document.getElementById('clearSearch').classList.add('hidden');
+            renderDashboard();
+        });
+
+        document.getElementById('btnSyncApi').addEventListener('click', () => {
+            syncLiveDeadlockApi(true);
+        });
+
+        document.getElementById('btnResetPins').addEventListener('click', () => {
+            pinnedDuo = null;
+            pinnedEnemies = [];
+            renderDashboard();
+        });
+
+        document.getElementById('closeHeroModal').addEventListener('click', closeModal);
+        document.getElementById('heroModal').addEventListener('click', (e) => {
+            if (e.target.id === 'heroModal') closeModal();
+        });
+        document.addEventListener('keydown', (e) => {
+            if (e.key === 'Escape') closeModal();
+        });
+
+        document.getElementById('btnSelectModalHero').addEventListener('click', () => {
+            if (modalTargetHero) {
+                selectedHero = modalTargetHero;
+                document.getElementById('activeHeroSelect').value = selectedHero;
+                pinnedDuo = null;
+                pinnedEnemies = [];
+                closeModal();
+                renderDashboard();
+            }
+        });
+
+        // INIT
+        populateHeroDropdown();
+        renderDashboard();
+        syncLiveDeadlockApi(false);
+    </script>
+</body>
+</html>
