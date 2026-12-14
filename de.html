@@ -1433,6 +1433,7 @@ const defaultPrefs = {
     recentHeroes: ['Venator'],
     metric: 'wr',   // 'wr' | 'delta'
     sort: 'alpha',  // 'alpha' | 'wr'
+    lanePickerSort: 'alpha', // 'alpha' | 'top'
     heroGrouping: 'role', // 'role' | 'alpha'
     uiScale: 100
 };
@@ -2547,10 +2548,12 @@ function getFilteredPickerHeroesForStep2(datasets) {
         if (q && !h.name.toLowerCase().includes(q)) return false;
         return true;
     }).sort((a, b) => {
-        // Sort by best fit or alphabetically if searching
-        if (q) return a.name.localeCompare(b.name);
+        if (q || prefs.lanePickerSort !== 'top') {
+            return a.name.localeCompare(b.name);
+        }
         const map = isAllySlot ? datasets.duoMap : datasets.vsMap;
-        return (map[b.name]?.wr || 50) - (map[a.name]?.wr || 50);
+        const metricKey = prefs.metric === 'delta' ? 'delta' : 'wr';
+        return (map[b.name]?.[metricKey] ?? 0) - (map[a.name]?.[metricKey] ?? 0);
     });
 }
 
@@ -2605,11 +2608,17 @@ function renderStep2PickerPanel(datasets, onPickFuncName) {
                     `).join('')}
                     <span class="hidden md:inline text-xs text-dl-stone ml-2">${T.s2PickerHint} <strong class="text-dl-brassLight">${state.selectedHero}</strong></span>
                 </div>
-                <div class="relative w-60">
-                    <i class="fa-solid fa-magnifying-glass absolute left-2.5 top-1/2 -translate-y-1/2 text-dl-brass text-xs"></i>
-                    <input id="step2SearchInput" type="text" value="${state.lanePickerSearch}" placeholder="${T.s1SearchPlaceholder}"
-                        class="w-full bg-dl-bg border border-dl-brass/45 rounded pl-8 pr-7 py-1.5 text-xs font-semibold text-white focus:outline-none focus:border-dl-brassLight">
-                    ${state.lanePickerSearch ? `<button onclick="state.lanePickerSearch=''; renderApp(false)" class="absolute right-2 top-1/2 -translate-y-1/2 text-dl-stone hover:text-white text-xs"><i class="fa-solid fa-xmark"></i></button>` : ''}
+                <div class="flex items-center gap-2">
+                    <div class="flex border border-dl-brass/35 rounded bg-dl-bg p-0.5 text-xs font-condensed font-extrabold">
+                        <button onclick="prefs.lanePickerSort='alpha'; savePrefs(); renderApp(false)" class="px-2 py-1 rounded ${prefs.lanePickerSort !== 'top' ? 'bg-dl-brass text-dl-bg' : 'text-dl-stone hover:text-white'}">A–Z</button>
+                        <button onclick="prefs.lanePickerSort='top'; savePrefs(); renderApp(false)" class="px-2 py-1 rounded ${prefs.lanePickerSort === 'top' ? 'bg-dl-brass text-dl-bg' : 'text-dl-stone hover:text-white'}">TOP</button>
+                    </div>
+                    <div class="relative w-56">
+                        <i class="fa-solid fa-magnifying-glass absolute left-2.5 top-1/2 -translate-y-1/2 text-dl-brass text-xs"></i>
+                        <input id="step2SearchInput" type="text" value="${state.lanePickerSearch}" placeholder="${T.s1SearchPlaceholder}"
+                            class="w-full bg-dl-bg border border-dl-brass/45 rounded pl-8 pr-7 py-1.5 text-xs font-semibold text-white focus:outline-none focus:border-dl-brassLight">
+                        ${state.lanePickerSearch ? `<button onclick="state.lanePickerSearch=''; renderApp(false)" class="absolute right-2 top-1/2 -translate-y-1/2 text-dl-stone hover:text-white text-xs"><i class="fa-solid fa-xmark"></i></button>` : ''}
+                    </div>
                 </div>
             </div>
             <div class="flex-1 min-h-0 overflow-y-auto pr-1 custom-scroll">
