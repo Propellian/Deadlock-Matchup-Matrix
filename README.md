@@ -1,78 +1,103 @@
-# Deadlock Matchup & Duo Matrix — v1.1 (EN / DE)
+# Deadlock Tactical Companion & Matchup Matrix — v1.1 (EN / DE)
 
-A single-file tactical companion and matchup matrix designed for a second monitor during Deadlock **Street Brawl**, **Standard**, and **Ranked** matches. Covers **all 44 heroes** with live data from `api.deadlock-api.com` (heroes, shop item icons, and 14-day analytics) plus a built-in Dec 2026 / Patch 11-29 fallback snapshot. Available in **English** and **German**.
+A single-file second-monitor tactical companion and 44-hero matchup matrix for **Deadlock**. Pick your match mode (**Street Brawl 4v4**, **Standard 6v6**, or **Ranked 6v6**), check if you should swap lanes on the zipline, and keep a clean live combat HUD open with phased counter-items and `F`-key parry timings. Powered by live `api.deadlock-api.com` data with a built-in Dec 2026 / Patch 11-29 fallback snapshot.
 
-*Ein kompakter Single-File-Taktikbegleiter samt Matchup-Matrix für den Zweitmonitor während **Street Brawl**-, **Standard**- und **Ranked**-Matches in Deadlock. Deckt **alle 44 Helden** mit Live-Daten über `api.deadlock-api.com` (Helden, Shop-Item-Icons und 14-Tage-Statistiken) sowie einem integrierten Fallback-Snapshot (Stand: Dez 2026 / Patch 11-29) ab. Verfügbar auf **Englisch** und **Deutsch**.*
-
----
-
-## Live Demos
-
-* 🇬🇧 **English:** https://propellian.github.io/Deadlock-Matchup-Matrix/
-* 🇩🇪 **Deutsch:** https://propellian.github.io/Deadlock-Matchup-Matrix/de.html
+> 🇬🇧 **Live App (English):** https://propellian.github.io/Deadlock-Matchup-Matrix/  
+> 🇩🇪 **Live-App (Deutsch):** https://propellian.github.io/Deadlock-Matchup-Matrix/de.html  
+> ⬇️ [Zur deutschen Version springen](#-deadlock-taktik-begleiter--matchup-matrix--v11-deutsch)
 
 ---
 
-## What's New in v1.1 / Neu in v1.1
+## 🎮 Supported Match Modes (v1.1)
 
-* **Authentic Deadlock "Cursed Apple" & Shop UI:** Redesigned in Deadlock's occult noir and weathered brass aesthetic with official lane colors (**York**, **Broadway**, **Greenwich**) and shop category styling (**Weapon**, **Vitality**, **Spirit**).  
-  *(Authentisches Deadlock-Design im Occult-Noir- & Messing-Stil mit originalen Lane-Farben und Shop-Kategorien.)*
-* **Step 0–4 Match Flow:** Guided flow matching the in-game order (**Street Brawl 4v4** → **Standard 6v6** → **Ranked 6v6**) with instant keyboard shortcuts and session memory.  
-  *(Geführter 0–4-Ablauf in Spiel-Reihenfolge mit Tastenkürzeln und Sitzungsspeicher.)*
-* **3-Lane Swap Advisor Mini-Map:** Enter your lane opponents on the zipline and instantly see if swapping to **York**, **Broadway**, or **Greenwich** gives a `>= +1.5%` win-rate edge.  
-  *(3-Lane-Wechselberater mit Mini-Map für sofortige Swap-Empfehlungen auf der Zipline.)*
-* **Live Lane Card (Combat HUD):** 3-phase Counter-Item Buy Timeline (*Early* → *Mid* → *Late*) with live shop icons, `Dual / Multi-Counter` prioritization, click-to-check `✓` tracking, Roam Threat alerts, and **Opponent Combat Cards** (**`F`-Key Parry priority**, **Main Threat**, **Kill Window**).  
-  *(Live-Kampfkarte mit 3-Phasen-Kaufzeitleiste, Roam-Warnungen und Gegner-Karten für Parry `F`, Hauptgefahr & Kill-Fenster.)*
-* **High-Contrast Readability & UI Zoom (`A-` / `A+`):** Enlarged `40–56px` hero/item icons, crisp typography, and persistent `85%–130%` scaling.  
-  *(Größere Icons & Schriften, höherer Kontrast und speicherbarer UI-Zoom.)*
+| # | Mode | Format | How the Companion Adapts |
+|---|---|---|---|
+| `1` | **Street Brawl** | 4v4 • Best of 5 • Single Arena | Uses Brawl-adjusted hero stats & skips the 3-lane swap step — goes straight from the 4v4 enemy setup to your Brawl Combat HUD. |
+| `2` | **Standard** | 6v6 • 3 Lanes • Unranked | Uses Unranked stats with the full **York / Broadway / Greenwich** 3-Lane Swap Advisor and 2v2 lane tracker. |
+| `3` | **Ranked** | 6v6 • 3 Lanes • Competitive | Uses Ranked stats, highlights **High-Ban threats (`>= 10%`)**, and powers the 3-Lane Swap Advisor for competitive climb. |
 
 ---
 
-## Features (English)
+## ✨ What's New in v1.1
 
-* **Step 0–4 Guided Companion:** Mode selection (`1`/`2`/`3`/`Enter`), role-grouped & favorite Hero Picker, 3-Lane Zipline Check (or 4v4 Street Brawl Arena), pre-wave Lane Confirmation, and clutter-free Live Lane Card.
-* **All 44 Heroes Selectable:** Dynamic synergy and matchup calculations for every hero in the roster.
-* **Classic 44-Hero Matrix View:** Accessible anytime from the top bar with a zero-scroll 2-column Green / Yellow / Red overview (`~20:15` / `1720×1440` fit).
-* **Live API Sync + Offline Fallback:** Fetches `api.deadlock-api.com` hero portraits, item icons, and stats with `localStorage` caching and a manual sync button.
-* **Ranked / Standard / Brawl & WR% / Δ EXP Toggles:** Switch queues and toggle raw win rates vs. Statlocker-style delta over expected win rate.
-* **Interactive 2v2 Tracker & Right-Click Hero Modal:** Pin allies and opponents with left-click in the matrix or right-click any hero for full meta stats, phased shop counters, and Parry (`F`) advice.
-
----
-
-## Funktionen (Deutsch)
-
-* **Geführter 0–4 Match-Begleiter:** Moduswahl (`1`/`2`/`3`/`Enter`), Heldenwahl nach Rolle inkl. Favoriten, 3-Lane-Zipline-Check (bzw. 4v4-Street-Brawl-Arena), finale Lane-Bestätigung vor Welle 1 und übersichtliche Live-Kampfkarte.
-* **Alle 44 Helden auswählbar:** Dynamische Synergie- und Matchup-Berechnung für jeden verfügbaren Helden.
-* **Klassische 44-Helden-Matrix:** Jederzeit über die obere Leiste erreichbar als kompakte 2-Spalten-Ampelansicht ohne Scrollen (`~20:15` / `1720×1440`).
-* **Live-API-Sync + Offline-Fallback:** Lädt Helden-Portraits, Shop-Item-Icons und aktuelle Statistiken von `api.deadlock-api.com` mit `localStorage`-Cache und manuellem Refresh.
-* **Modus- & Metrik-Umschalter (`WR%` / `Δ EXP`):** Wechsel zwischen Street Brawl, Standard und Ranked sowie zwischen Roh-Winrate und Statlocker-Delta.
-* **Interaktiver 2v2-Tracker & Rechtsklick-Modal:** Pinne Partner und Gegner per Linksklick in der Matrix oder öffne per Rechtsklick alle Meta-Werte, Shop-Counter und Parry-Tipps (`Taste F`).
+* **Authentic Deadlock "Cursed Apple" & Shop UI:** Redesigned in Deadlock's 1930s occult noir and weathered brass look with official lane colors (**York**, **Broadway**, **Greenwich**) and shop category styling (**Weapon**, **Vitality**, **Spirit**).
+* **Step 0–4 Guided Match Flow:**
+  * **0 · Mode Selector:** In-game order (**Street Brawl** → **Standard** → **Ranked**) with `1` / `2` / `3` / `Enter` shortcuts and a **"Resume Last Match"** button.
+  * **1 · Hero Picker:** Role-grouped & A–Z grid with a **Favorites & Recently Played** strip and instant type-to-pick (`ve` + `Enter`).
+  * **2 · Zipline Check & 3-Lane Swap Advisor:** Enter your current lane opponents first; an inline **3-Lane Mini-Map** compares **York**, **Broadway**, and **Greenwich** and draws a swap arrow whenever another lane offers a `>= +1.5%` win-rate edge (or opens the **4v4 Arena Setup** in Street Brawl).
+  * **3 · Final Lane Confirmation:** Adjust your partner or lane opponents in 1 click after swapping lanes before Wave 1.
+  * **4 · Live Lane Card (Combat HUD):** Oversized **Advantage / Even / Danger** verdict, **Roam Threat** alerts from other lanes, a **3-Phase Counter-Item Buy Timeline** (*Early 500–1,250* → *Mid 1,250–3,000* → *Late 6,000+*) with live shop icons, `Dual / Multi-Counter` priority, and click-to-check `✓` tracking, plus **Opponent Combat Cards** (**`F`-Key Parry priority**, **Main Threat**, **Kill Window**).
+* **High-Contrast Readability & Top Bar Controls:** Enlarged `40–56px` hero/item icons, crisp typography, **`A-` / `A+` UI Zoom (`85%–130%`)**, **`WR%` / `Δ EXP`** toggle, manual **Live API Sync**, **`DE` / `EN`** switcher, and **New Match** reset.
+* **Classic 44-Hero Matrix View:** Accessible anytime from the top bar with a zero-scroll 2-column Green / Yellow / Red overview, left-click 2v2 lane pinning, and right-click tactical hero modal.
 
 ---
 
-## Keyboard Shortcuts / Tastenkürzel
+## ⌨️ Keyboard Shortcuts
 
-| Screen / Ansicht | Key / Taste | Action / Funktion |
+| Screen | Key | Action |
 |---|---|---|
-| **0 · Mode / Modus** | `1` / `2` / `3` | Pick **Street Brawl** / **Standard** / **Ranked** |
-| **0 · Mode / Modus** | `Enter` | Continue with last used mode / Letzten Modus starten |
-| **1 · Hero / Held** | Type + `Enter` | Filter & lock top hero / Held filtern & direkt wählen |
-| **2 · Lanes / Check** | Type + `Enter` | Fill active slot (auto-advances) / Aktiven Slot füllen |
-| **2 & 3 · Slots** | `Tab` | Cycle active slot / Zum nächsten Slot springen |
-| **3 · Confirm** | `Enter` | Open Live Card (empty search) / Live-Karte öffnen |
-| **Global** | `Esc` | Close modal or clear search / Modal schließen oder Suche leeren |
+| **0 · Mode** | `1` / `2` / `3` | Select **Street Brawl** / **Standard** / **Ranked** |
+| **0 · Mode** | `Enter` | Continue with last used mode |
+| **1 · My Hero** | Type letters + `Enter` | Filter & lock top matching hero |
+| **2 · Lane Check** | Type letters + `Enter` | Assign hero to active slot (auto-advances) |
+| **2 & 3 · Slots** | `Tab` | Cycle active ally/enemy slot |
+| **3 · Confirm** | `Enter` | Open Live Lane Card (when search is empty) |
+| **Anywhere** | `Esc` | Close modal or clear active search |
 
 ---
 
-## Run Locally / Lokal starten
+## 🚀 Run Locally
 
 Download `index.html` (English) or `de.html` (German) and open the file directly in any modern browser—no build step, Node.js, or local server required.
 
-*Lade einfach `index.html` (Englisch) oder `de.html` (Deutsch) herunter und öffne die Datei direkt im Browser – es sind kein Build-Schritt, kein Node.js und kein lokaler Server nötig.*
-
 ---
 
-## Credits & Disclaimer
+## 📊 Credits & Disclaimer
 
 * **Data & Assets:** [Deadlock API](https://deadlock-api.com/), [Statlocker](https://statlocker.gg/), and [Deadlock Wiki](https://deadlock.wiki/).
 * **Disclaimer:** Unofficial community fan tool. Deadlock and all related hero names, item names, and assets are trademarks of Valve Corporation.
+
+---
+
+## 🇩🇪 Deadlock Taktik-Begleiter & Matchup-Matrix — v1.1 (Deutsch)
+
+Ein kompakter Single-File-Taktikbegleiter samt 44-Helden-Matchup-Matrix für den Zweitmonitor in **Deadlock**. Wähle deinen Spielmodus (**Street Brawl 4v4**, **Standard 6v6** oder **Ranked 6v6**), prüfe auf der Zipline sofort, ob sich ein Lane-Wechsel lohnt, und behalte im Gefecht eine übersichtliche Live-Karte mit Counter-Items und `F`-Parry-Hinweisen im Blick. Lädt Live-Daten von `api.deadlock-api.com` inklusive integriertem Fallback-Snapshot (Stand: Dez 2026 / Patch 11-29).
+
+* 🇩🇪 **Live-App (Deutsch):** https://propellian.github.io/Deadlock-Matchup-Matrix/de.html  
+* 🇬🇧 **Live App (English):** https://propellian.github.io/Deadlock-Matchup-Matrix/
+
+### 🎮 Unterstützte Spielmodi (v1.1)
+
+| # | Modus | Format | Verhalten des Begleiters |
+|---|---|---|---|
+| `1` | **Street Brawl** | 4v4 • Best of 5 • Einzel-Arena | Nutzt Brawl-Werte und überspringt den 3-Lane-Wechsel – geht direkt vom 4v4-Setup in die Arena-Kampfkarte. |
+| `2` | **Standard** | 6v6 • 3 Lanes • Normal | Nutzt Unranked-Werte samt **York / Broadway / Greenwich** 3-Lane-Wechselberater und 2v2-Tracker. |
+| `3` | **Ranked** | 6v6 • 3 Lanes • Wettbewerb | Nutzt Ranked-Werte, markiert **Ban-Gefahren (`>= 10 %`)** und berechnet den optimalen 3-Lane-Wechsel. |
+
+### ✨ Neu in Version 1.1
+
+* **Authentisches Deadlock-Design („Cursed Apple“ & Shop-UI):** Neu gestaltet im Occult-Noir- und Messing-Stil von Deadlock mit originalen Lane-Farben (**York** Gelb, **Broadway** Blau, **Greenwich** Grün) und Shop-Kategorien (**Weapon**, **Vitality**, **Spirit**).
+* **Geführter 0–4 Match-Ablauf:**
+  * **0 · Modus-Startfenster:** In Spiel-Reihenfolge (**Street Brawl** → **Standard** → **Ranked**) per Taste `1` / `2` / `3` oder `Enter`, inklusive **„Letztes Match fortsetzen“**.
+  * **1 · Mein Held:** Gruppiert nach Rolle oder `A–Z`, mit **Favoriten- & Zuletzt-gespielt-Leiste** und Sofort-Tippauswahl (`ve` + `Enter`).
+  * **2 · Zipline-Check & 3-Lane-Wechselberater:** Trage zuerst deine Lane-Gegner ein – eine **3-Lane-Mini-Map** vergleicht **York**, **Broadway** und **Greenwich** live und zeigt einen Wechselpfeil, sobald eine andere Lane mindestens `+1,5 %` Vorteil verspricht (im Street Brawl stattdessen kompaktes **4v4-Team-Setup**).
+  * **3 · Finale Lane bestätigen:** Nach einem Lane-Wechsel Partner und Gegner vor Welle 1 mit einem Klick anpassen.
+  * **4 · Live-Karte (Kampf-HUD):** Großes **Vorteil / Ausgeglichen / Gefahr**-Urteil, **Roam-Warnungen** von Nachbar-Lanes, eine **3-Phasen-Kaufzeitleiste** (*Frühphase 500–1.250* → *Mid-Game 1.250–3.000* → *Late-Game 6.000+*) mit echten Shop-Icons, `Doppel-/Multi-Counter`-Priorisierung und Abhak-Funktion (`✓`) sowie **Gegner-Kampfkarten** (**`Taste F` Parry-Priorität**, **Hauptgefahr**, **Kill-Fenster**).
+* **Bessere Lesbarkeit & Steuerleiste:** Große `40–56 px` Helden-/Item-Icons, klarer Kontrast, **`A-` / `A+` UI-Zoom (`85 %–130 %`)**, **`WR%` / `Δ EXP`**-Umschalter, manueller **Live-API-Sync**, **`DE` / `EN`**-Sprachwechsel und **Neues Match**-Reset.
+* **Klassische 44-Helden-Matrix:** Jederzeit oben aufrufbar als kompakte 2-Spalten-Ampelübersicht ohne Scrollen – inklusive Linksklick-2v2-Pinning und Rechtsklick-Detailfenster.
+
+### ⌨️ Tastenkürzel
+
+| Ansicht | Taste | Funktion |
+|---|---|---|
+| **0 · Modus** | `1` / `2` / `3` | **Street Brawl** / **Standard** / **Ranked** wählen |
+| **0 · Modus** | `Enter` | Zuletzt genutzten Modus starten |
+| **1 · Mein Held** | Buchstaben + `Enter` | Held filtern & direkt übernehmen |
+| **2 · Lane-Check** | Buchstaben + `Enter` | Held in aktiven Slot eintragen (springt weiter) |
+| **2 & 3 · Slots** | `Tab` | Zum nächsten Slot wechseln |
+| **3 · Bestätigen** | `Enter` | Live-Karte öffnen (bei leerem Suchfeld) |
+| **Überall** | `Esc` | Detailfenster schließen oder Suche leeren |
+
+### 🚀 Lokal starten
+
+Lade einfach `index.html` (Englisch) oder `de.html` (Deutsch) herunter und öffne die Datei direkt im Browser – es sind kein Build-Schritt, kein Node.js und kein lokaler Server nötig.
