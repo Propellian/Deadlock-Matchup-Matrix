@@ -1158,9 +1158,9 @@ const I18N = {
 
         // Step 2 (Lanes)
         s2Title6v6: 'ZIPLINE-CHECK: TEAMS & LANE-WECHSEL-BERATER',
-        s2Sub6v6: 'Klicke oder tippe zuerst deine Gegen-Lane ein – sobald bessere Lanes auftauchen, zeigt dir die Karte den besten Wechsel!',
+        s2Sub6v6: 'Trage links zuerst deinen Partner und rechts deine Lane-Gegner ein – die Mini-Map zeigt sofort den besten Lane-Wechsel!',
         s2TitleBrawl: 'STREET BRAWL: 4v4 TEAM-AUFSTELLUNG',
-        s2SubBrawl: 'Wähle die 4 Gegner (und optional deine 3 Mitspieler) für deine Arena-Counter-Karte.',
+        s2SubBrawl: 'Wähle zuerst links deine 3 Mitspieler und anschließend rechts die 4 Gegner für deine Arena-Counter-Karte.',
         s2MyLaneBtn: 'MEINE LANE',
         s2IsMyLane: 'HIER SPIELST DU',
         s2UseThisLane: 'DIESE LANE NEHMEN →',
@@ -1309,9 +1309,9 @@ const I18N = {
 
         // Step 2 (Lanes)
         s2Title6v6: 'ZIPLINE CHECK: TEAMS & LANE SWAP ADVISOR',
-        s2Sub6v6: 'Enter your lane opponents first — the mini-map immediately shows if swapping lanes boosts your win rate!',
+        s2Sub6v6: 'Fill your partner on the left and your lane opponents on the right — the mini-map immediately shows if swapping lanes boosts your win rate!',
         s2TitleBrawl: 'STREET BRAWL: 4v4 TEAM SETUP',
-        s2SubBrawl: 'Pick the 4 enemy heroes (and optionally your 3 allies) to generate your arena counter card.',
+        s2SubBrawl: 'Pick your 3 teammates on the left first, then the 4 enemy heroes on the right to generate your arena counter card.',
         s2MyLaneBtn: 'MY LANE',
         s2IsMyLane: 'YOU ARE HERE',
         s2UseThisLane: 'LOCK THIS LANE →',
@@ -1461,11 +1461,11 @@ let state = {
     myLane: 'york', // 'york' | 'broadway' | 'greenwich'
     lanes: createEmptyLanes('Venator'),
     brawl: createEmptyBrawl('Venator'),
-    activeLaneSlot: { lane: 'york', side: 'enemies', idx: 0 },
-    activeBrawlSlot: { side: 'enemies', idx: 0 },
+    activeLaneSlot: { lane: 'york', side: 'allies', idx: 1 },
+    activeBrawlSlot: { side: 'allies', idx: 1 },
     finalPartner: null,
     finalEnemies: [],
-    activeConfirmSlot: { side: 'enemies', idx: 0 },
+    activeConfirmSlot: { side: 'partner', idx: 0 },
     boughtItems: {},
     heroSearch: '',
     lanePickerSearch: '',
@@ -1983,15 +1983,18 @@ function getMatchupDatasets() {
 }
 
 function computeLaneEvaluation(allyNames, enemyNames, datasets) {
-    const partner = allyNames.find(n => n && n !== state.selectedHero) || null;
+    const validAllies = allyNames.filter(n => n && n !== state.selectedHero);
+    const partner = validAllies[0] || null;
     const validEnemies = enemyNames.filter(Boolean);
     let edgeSum = 0;
     let count = 0;
 
-    if (partner && datasets.duoMap[partner]) {
-        edgeSum += (datasets.duoMap[partner].wr - 50.0);
-        count++;
-    }
+    validAllies.forEach(ally => {
+        if (datasets.duoMap[ally]) {
+            edgeSum += (datasets.duoMap[ally].wr - 50.0);
+            count++;
+        }
+    });
     validEnemies.forEach(en => {
         if (datasets.vsMap[en]) {
             edgeSum += (datasets.vsMap[en].wr - 50.0);
@@ -2005,7 +2008,7 @@ function computeLaneEvaluation(allyNames, enemyNames, datasets) {
     if (avgEdge >= 1.5) verdict = 'win';
     else if (avgEdge <= -1.5) verdict = 'danger';
 
-    return { partner, enemies: validEnemies, count, avgEdge, estWr, verdict };
+    return { partner, allies: validAllies, enemies: validEnemies, count, avgEdge, estWr, verdict };
 }
 
 // ============================================================================
@@ -2048,9 +2051,9 @@ function selectMyHero(heroName) {
     state.finalEnemies = state.finalEnemies.filter(h => h !== heroName);
     state.boughtItems = {};
 
-    // Start Step 2 cursor smartly on myLane enemy 1
-    state.activeLaneSlot = { lane: state.myLane, side: 'enemies', idx: 0 };
-    state.activeBrawlSlot = { side: 'enemies', idx: 0 };
+    // Start Step 2 cursor left-to-right: teammate(s) first, then opponents
+    state.activeLaneSlot = { lane: state.myLane, side: 'allies', idx: 1 };
+    state.activeBrawlSlot = { side: 'allies', idx: 1 };
     state.heroSearch = '';
     setView('lanes', true);
 }
@@ -2071,8 +2074,8 @@ function startNewMatch() {
     state.finalPartner = null;
     state.finalEnemies = [];
     state.boughtItems = {};
-    state.activeLaneSlot = { lane: 'york', side: 'enemies', idx: 0 };
-    state.activeBrawlSlot = { side: 'enemies', idx: 0 };
+    state.activeLaneSlot = { lane: 'york', side: 'allies', idx: 1 };
+    state.activeBrawlSlot = { side: 'allies', idx: 1 };
     state.heroSearch = '';
     state.lanePickerSearch = '';
     state.confirmPickerSearch = '';
@@ -2105,7 +2108,7 @@ window.setMyLane = function (laneKey) {
     state.lanes[laneKey].allies[0] = state.selectedHero;
     if (state.lanes[laneKey].allies[1] === state.selectedHero) state.lanes[laneKey].allies[1] = null;
     state.myLane = laneKey;
-    state.activeLaneSlot = { lane: laneKey, side: 'enemies', idx: 0 };
+    state.activeLaneSlot = { lane: laneKey, side: 'allies', idx: 1 };
     saveMatchSnapshot();
     renderApp(false);
 };
@@ -2145,17 +2148,15 @@ function advanceLaneSlotCursor() {
     const order = [];
     const my = state.myLane;
     const others = ['york', 'broadway', 'greenwich'].filter(l => l !== my);
-    // Prioritize myLane enemies -> myLane partner -> other lanes enemies -> other lanes allies
+    // Left-to-right: myLane partner -> myLane enemies -> other lanes allies -> other lanes enemies
+    order.push({ lane: my, side: 'allies', idx: 1 });
     order.push({ lane: my, side: 'enemies', idx: 0 });
     order.push({ lane: my, side: 'enemies', idx: 1 });
-    order.push({ lane: my, side: 'allies', idx: 1 });
-    others.forEach(l => {
-        order.push({ lane: l, side: 'enemies', idx: 0 });
-        order.push({ lane: l, side: 'enemies', idx: 1 });
-    });
     others.forEach(l => {
         order.push({ lane: l, side: 'allies', idx: 0 });
         order.push({ lane: l, side: 'allies', idx: 1 });
+        order.push({ lane: l, side: 'enemies', idx: 0 });
+        order.push({ lane: l, side: 'enemies', idx: 1 });
     });
 
     const empty = order.find(s => !state.lanes[s.lane][s.side][s.idx]);
@@ -2164,9 +2165,9 @@ function advanceLaneSlotCursor() {
 
 function advanceBrawlSlotCursor() {
     const order = [
+        { side: 'allies', idx: 1 }, { side: 'allies', idx: 2 }, { side: 'allies', idx: 3 },
         { side: 'enemies', idx: 0 }, { side: 'enemies', idx: 1 },
-        { side: 'enemies', idx: 2 }, { side: 'enemies', idx: 3 },
-        { side: 'allies', idx: 1 }, { side: 'allies', idx: 2 }, { side: 'allies', idx: 3 }
+        { side: 'enemies', idx: 2 }, { side: 'enemies', idx: 3 }
     ];
     const empty = order.find(s => !state.brawl[s.side][s.idx]);
     if (empty) state.activeBrawlSlot = empty;
@@ -3055,14 +3056,17 @@ function renderOpponentCombatCard(heroName, datasets, compact = false) {
 }
 
 function renderStep4Focus(datasets) {
+    const activeAllies = state.mode === 'brawl'
+        ? state.brawl.allies.filter(h => h && h !== state.selectedHero)
+        : (state.finalPartner ? [state.finalPartner] : []);
     const activeEnemies = state.finalEnemies.filter(Boolean);
-    const evalRes = computeLaneEvaluation([state.selectedHero, state.finalPartner], activeEnemies, datasets);
+    const evalRes = computeLaneEvaluation([state.selectedHero, ...activeAllies], activeEnemies, datasets);
     const verdictCls = evalRes.verdict === 'win'
         ? 'bg-emerald-500 text-dl-bg'
         : (evalRes.verdict === 'danger' ? 'bg-rose-600 text-white' : 'bg-amber-400 text-dl-bg');
     const verdictTxt = evalRes.verdict === 'win' ? T.s4VerdictWin : (evalRes.verdict === 'danger' ? T.s4VerdictDanger : T.s4VerdictEven);
 
-    const partnerObj = state.finalPartner ? getHeroObj(state.finalPartner) : null;
+    const partnerObj = activeAllies[0] ? getHeroObj(activeAllies[0]) : null;
     const duoStat = partnerObj ? datasets.duoMap[partnerObj.name] : null;
     const roamThreats = getRoamThreats(activeEnemies);
     const timeline = buildAggregatedItemTimeline(activeEnemies);
@@ -3073,10 +3077,10 @@ function renderStep4Focus(datasets) {
             <div class="flex-none bg-dl-header border border-dl-brass/45 rounded-lg px-3.5 py-2 flex flex-wrap items-center justify-between gap-2.5">
                 <div class="flex items-center gap-3 flex-wrap">
                     <span class="px-4 py-1.5 rounded-lg font-display font-black text-lg md:text-xl tracking-wider ${verdictCls}">${verdictTxt} ${evalRes.estWr.toFixed(1)}%</span>
-                    <div class="flex items-center gap-2">
+                    <div class="flex items-center gap-2 flex-wrap">
                         ${renderHeroAvatarHTML(state.selectedHero, 'w-11 h-11', 'text-sm')}
                         <span class="font-sans font-extrabold text-base md:text-lg text-white">${state.selectedHero}</span>
-                        ${partnerObj ? `<span class="text-dl-brass font-bold text-lg">+</span>${renderHeroAvatarHTML(partnerObj.name, 'w-11 h-11', 'text-sm')}<span class="font-sans font-extrabold text-base md:text-lg text-emerald-300">${partnerObj.name}</span>` : ''}
+                        ${activeAllies.map(ally => `<span class="text-dl-brass font-bold text-lg">+</span>${renderHeroAvatarHTML(ally, 'w-11 h-11', 'text-sm')}<span class="font-sans font-extrabold text-base md:text-lg text-emerald-300">${ally}</span>`).join('')}
                         <span class="text-dl-stone font-condensed font-extrabold text-base mx-1">VS</span>
                         ${activeEnemies.length > 0
                             ? activeEnemies.map(en => `<div class="flex items-center gap-1.5">${renderHeroAvatarHTML(en, 'w-11 h-11', 'text-sm')}<span class="font-sans font-extrabold text-base md:text-lg text-rose-300">${en}</span></div>`).join('<span class="text-dl-stone mx-0.5 font-bold">+</span>')
@@ -3490,8 +3494,8 @@ document.addEventListener('keydown', (e) => {
                 renderApp(false);
             } else if (state.mode === 'brawl') {
                 const slots = [
-                    { side: 'enemies', idx: 0 }, { side: 'enemies', idx: 1 }, { side: 'enemies', idx: 2 }, { side: 'enemies', idx: 3 },
-                    { side: 'allies', idx: 1 }, { side: 'allies', idx: 2 }, { side: 'allies', idx: 3 }
+                    { side: 'allies', idx: 1 }, { side: 'allies', idx: 2 }, { side: 'allies', idx: 3 },
+                    { side: 'enemies', idx: 0 }, { side: 'enemies', idx: 1 }, { side: 'enemies', idx: 2 }, { side: 'enemies', idx: 3 }
                 ];
                 const cur = slots.findIndex(s => s.side === state.activeBrawlSlot.side && s.idx === state.activeBrawlSlot.idx);
                 state.activeBrawlSlot = slots[(cur + 1) % slots.length];
@@ -3499,9 +3503,9 @@ document.addEventListener('keydown', (e) => {
             } else {
                 const slots = [];
                 ['york', 'broadway', 'greenwich'].forEach(ln => {
-                    slots.push({ lane: ln, side: 'enemies', idx: 0 }, { lane: ln, side: 'enemies', idx: 1 });
                     if (!(ln === state.myLane)) slots.push({ lane: ln, side: 'allies', idx: 0 });
                     slots.push({ lane: ln, side: 'allies', idx: 1 });
+                    slots.push({ lane: ln, side: 'enemies', idx: 0 }, { lane: ln, side: 'enemies', idx: 1 });
                 });
                 const cur = slots.findIndex(s => s.lane === state.activeLaneSlot.lane && s.side === state.activeLaneSlot.side && s.idx === state.activeLaneSlot.idx);
                 state.activeLaneSlot = slots[(cur + 1) % slots.length];
