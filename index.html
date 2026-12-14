@@ -3464,19 +3464,21 @@ document.addEventListener('keydown', (e) => {
     const isInputFocused = document.activeElement && ['INPUT', 'SELECT', 'TEXTAREA'].includes(document.activeElement.tagName);
 
     if (state.view === 'mode') {
-        if (e.key === '1') { setMode('brawl'); return; }
-        if (e.key === '2') { setMode('standard'); return; }
-        if (e.key === '3') { setMode('ranked'); return; }
-        if (e.key === 'Enter') { setMode(state.mode || 'ranked'); return; }
+        if (e.key === '1') { e.preventDefault(); setMode('brawl'); return; }
+        if (e.key === '2') { e.preventDefault(); setMode('standard'); return; }
+        if (e.key === '3') { e.preventDefault(); setMode('ranked'); return; }
+        if (e.key === 'Enter') { e.preventDefault(); setMode(state.mode || 'ranked'); return; }
     }
 
     if (state.view === 'hero') {
         if (e.key === 'Enter') {
+            e.preventDefault();
             const list = getFilteredHeroesForStep1();
             if (list.length > 0) selectMyHero(list[0].name);
             return;
         }
-        if (!isInputFocused && e.key.length === 1 && /^[a-zA-Z0-9 ]$/.test(e.key) && !e.ctrlKey && !e.metaKey) {
+        if (!isInputFocused && e.key.length === 1 && /^[a-zA-Z0-9 ]$/.test(e.key) && !e.ctrlKey && !e.metaKey && !e.altKey) {
+            e.preventDefault();
             state.heroSearch += e.key;
             renderApp(false);
             const s1 = document.getElementById('step1SearchInput');
@@ -3514,6 +3516,7 @@ document.addEventListener('keydown', (e) => {
             return;
         }
         if (e.key === 'Enter') {
+            e.preventDefault();
             if (state.lanePickerSearch.trim()) {
                 const list = getFilteredPickerHeroesForStep2(cachedDatasets || getMatchupDatasets());
                 if (list.length > 0) {
@@ -3525,7 +3528,8 @@ document.addEventListener('keydown', (e) => {
             }
             return;
         }
-        if (!isInputFocused && e.key.length === 1 && /^[a-zA-Z0-9 ]$/.test(e.key) && !e.ctrlKey && !e.metaKey) {
+        if (!isInputFocused && e.key.length === 1 && /^[a-zA-Z0-9 ]$/.test(e.key) && !e.ctrlKey && !e.metaKey && !e.altKey) {
+            e.preventDefault();
             state.lanePickerSearch += e.key;
             renderApp(false);
             const s2 = document.getElementById('step2SearchInput');
